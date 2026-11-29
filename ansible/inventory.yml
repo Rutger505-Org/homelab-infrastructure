@@ -227,5 +227,5 @@ all:
           # Gradle, Android emulator and ESP32 toolchain need the 6 GB.
           memory: 6144
           memory_min: 6144
-          disk_size: 65
+          disk_size: 100
           data_disk_size: 0
