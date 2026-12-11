@@ -76,7 +76,7 @@ ssh debian@192.168.178.201 'base64 -w0 k3s-ca.tar.gz && rm k3s-ca.tar.gz' \
 - Tailscale OAuth clients: CI (`auth_keys` write, `tag:ci-homelab`), router (`auth_keys` write, `tag:homelab`, never expires so a rebuild can rejoin), admin (`policy_file` and `dns` write) → `TAILSCALE_ADMIN_OAUTH_CLIENT_ID`, `TAILSCALE_ADMIN_OAUTH_CLIENT_SECRET`, for `tailscale/`. Tags and access rules are in `tailscale/policy.hujson`.
 - Cloudflare token with `Zone:DNS:Edit`, `Zone:Single Redirect:Edit`, `Zone:Zone:Read` on both zones → `CLOUDFLARE_DNS_API_TOKEN`, for `dns/`.
 - Cloudflare token with only `Zone:DNS:Edit` on `rutgerpronk.com` → `CADDY_CLOUDFLARE_API_TOKEN`, for the reverse proxy's DNS-01 challenge.
-- Secrets with a non-obvious value: `K3S_TOKEN` (`openssl rand -hex 32`), `ADGUARD_ADMIN_PASSWORD_HASH` (`htpasswd -nbBC 10 "" <password> | tr -d ':\n'`, plain text in `ADGUARD_ADMIN_PASSWORD`), `OPENCLAW_READONLY_KUBECONFIG` (kubernetes-infrastructure `4-rbac`), `ZEROCLAW_ENV` and `ZEROCLAW_SECRET_KEY` (`~/.zeroclaw/.env`, `.secret_key` on the ZeroClaw VM), `ZEROCLAW_SSH_PRIVATE_KEY` (GitHub key `zeroclaw-vm-managed`).
+- Secrets with a non-obvious value: `K3S_TOKEN` (`openssl rand -hex 32`), `SEAWEEDFS_DASHBOARD_PASSWORD` (`openssl rand -base64 24`, login `admin` on seaweedfs.homelab), `ADGUARD_ADMIN_PASSWORD_HASH` (`htpasswd -nbBC 10 "" <password> | tr -d ':\n'`, plain text in `ADGUARD_ADMIN_PASSWORD`), `OPENCLAW_READONLY_KUBECONFIG` (kubernetes-infrastructure `4-rbac`), `ZEROCLAW_ENV` and `ZEROCLAW_SECRET_KEY` (`~/.zeroclaw/.env`, `.secret_key` on the ZeroClaw VM), `ZEROCLAW_SSH_PRIVATE_KEY` (GitHub key `zeroclaw-vm-managed`).
 
 ## Running locally
 

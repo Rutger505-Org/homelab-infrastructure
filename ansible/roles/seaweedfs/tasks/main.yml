@@ -5,7 +5,10 @@
       - seaweedfs_admin_secret_key | length > 0
       - seaweedfs_wsconnect_logs_access_key | length > 0
       - seaweedfs_wsconnect_logs_secret_key | length > 0
-    fail_msg: Set SEAWEEDFS_ADMIN_ACCESS_KEY, SEAWEEDFS_ADMIN_SECRET_KEY, SEAWEEDFS_WSCONNECT_LOGS_ACCESS_KEY and SEAWEEDFS_WSCONNECT_LOGS_SECRET_KEY.
+      - seaweedfs_dashboard_password | length > 0
+    fail_msg: >-
+      Set SEAWEEDFS_ADMIN_ACCESS_KEY, SEAWEEDFS_ADMIN_SECRET_KEY, SEAWEEDFS_WSCONNECT_LOGS_ACCESS_KEY,
+      SEAWEEDFS_WSCONNECT_LOGS_SECRET_KEY and SEAWEEDFS_DASHBOARD_PASSWORD.
     quiet: true
   no_log: true
 
@@ -102,7 +105,9 @@
     src: /opt/seaweedfs/{{ seaweedfs_version }}/weed
     dest: /usr/local/bin/weed
     state: link
-  notify: Restart seaweedfs
+  notify:
+    - Restart seaweedfs
+    - Restart seaweedfs-admin
 
 # weed reads master.toml from /etc/seaweedfs/.
 - name: Write master config
@@ -136,6 +141,32 @@
 - name: Enable seaweedfs
   ansible.builtin.systemd_service:
     name: seaweedfs
+    enabled: true
+    state: started
+    daemon_reload: true
+
+# Options file instead of flags: the password stays out of the world-readable
+# unit and the process list.
+- name: Write dashboard options
+  ansible.builtin.template:
+    src: seaweedfs-admin.options.j2
+    dest: /etc/seaweedfs/admin.options
+    owner: root
+    group: seaweedfs
+    mode: "0640"
+  notify: Restart seaweedfs-admin
+  no_log: true
+
+- name: Write dashboard systemd unit
+  ansible.builtin.template:
+    src: seaweedfs-admin.service.j2
+    dest: /etc/systemd/system/seaweedfs-admin.service
+    mode: "0644"
+  notify: Restart seaweedfs-admin
+
+- name: Enable dashboard
+  ansible.builtin.systemd_service:
+    name: seaweedfs-admin
     enabled: true
     state: started
     daemon_reload: true

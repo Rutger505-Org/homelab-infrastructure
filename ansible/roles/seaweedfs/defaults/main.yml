@@ -16,6 +16,15 @@ seaweedfs_go_mem_limit: 768MiB
 # Upload data the S3 gateway, filer and volume server each keep in flight.
 # Uploads over the limit wait for a slot instead of piling up in memory.
 seaweedfs_concurrent_upload_limit_mb: 64
+# Web dashboard (weed admin), own unit. Reached only through the reverse proxy
+# as seaweedfs.homelab.rutgerpronk.com; it can change buckets and S3 keys.
+seaweedfs_dashboard_port: 23646
+seaweedfs_dashboard_user: admin
+seaweedfs_dashboard_password: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_DASHBOARD_PASSWORD') }}"
+# Idles around 100 MB. Together with seaweedfs_go_mem_limit it must stay below
+# the VM's memory_min (1024); MemoryMax keeps a runaway admin from starving weed.
+seaweedfs_dashboard_go_mem_limit: 128MiB
+seaweedfs_dashboard_memory_max: 256M
 # Objects are anonymously readable per file; listing and writes need the admin key.
 seaweedfs_buckets:
   - clips
