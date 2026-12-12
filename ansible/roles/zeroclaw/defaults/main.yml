@@ -3,8 +3,8 @@
 # Arch's own zeroclaw package lags behind and ships no dashboard.
 # Built by Rutger505/zeroclaw-patches: upstream release + patch queue
 # (someclaw's per-session model picker). Version = its release tag minus v.
-zeroclaw_version: "0.9.0-p13"
-zeroclaw_sha256: ec1ad756128ae0144673a0f20486d8e3ba2adcc280077d4fd5e9635acc385f0c
+zeroclaw_version: "0.9.0-p15"
+zeroclaw_sha256: ac2387846b92c9a5b76fdd0a367a51797a9c5c2298d1489860be924a2d44ae32
 zeroclaw_download_url: https://github.com/Rutger505/zeroclaw-patches/releases/download/v{{ zeroclaw_version }}/zeroclaw-x86_64-unknown-linux-gnu.tar.gz
 # /swap/swapfile, on top of the 6 GB RAM.
 zeroclaw_swap_mb: 4096
