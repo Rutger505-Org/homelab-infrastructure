@@ -162,6 +162,7 @@
     src: seaweedfs-admin.service.j2
     dest: /etc/systemd/system/seaweedfs-admin.service
     mode: "0644"
+  register: seaweedfs_admin_unit
   notify: Restart seaweedfs-admin
 
 - name: Enable dashboard
@@ -170,6 +171,8 @@
     enabled: true
     state: started
     daemon_reload: true
+  # Check mode doesn't write the unit; on first deploy systemd can't find it yet.
+  when: not (ansible_check_mode and seaweedfs_admin_unit is changed)
 
 - name: Apply config changes before creating buckets
   ansible.builtin.meta: flush_handlers
