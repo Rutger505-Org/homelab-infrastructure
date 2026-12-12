@@ -23,4 +23,14 @@ table inet host_firewall {
     # traffic is masqueraded to the node IP
     ip saddr { {{ (groups['k3s_server'] + groups['k3s_agent']) | map('extract', hostvars, 'ansible_host') | join(', ') }} } tcp dport 9100 accept
   }
+
+  chain output {
+    type filter hook output priority filter; policy accept;
+
+    # ~40% of TLS handshakes to Google over IPv6 time out from here (IPv4 and
+    # other IPv6 hosts are fine), which broke gog/Calendar. gai.conf can't fix
+    # it: gog is a static Go binary that sorts addresses itself. A reset makes
+    # every client fall back to IPv4 at once.
+    ip6 daddr { {{ zeroclaw_google_ipv6_ranges | join(', ') }} } meta l4proto tcp reject with tcp reset
+  }
 }

@@ -77,3 +77,12 @@ zeroclaw_packages:
 # AUR, through yay from the chaotic-aur repository (dev-env uses the same).
 zeroclaw_aur_packages:
   - gogcli-bin
+
+# Google's IPv6 allocations, forced to IPv4 by the firewall (see nftables.conf.j2)
+zeroclaw_google_ipv6_ranges:
+  - 2001:4860::/32
+  - 2404:6800::/32
+  - 2607:f8b0::/32
+  - 2800:3f0::/32
+  - 2a00:1450::/32
+  - 2c0f:fb50::/32
