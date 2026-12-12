@@ -16,6 +16,7 @@ shared: &shared
 object_storage:
   - *shared
   - ansible/roles/seaweedfs/**
+  - ansible/roles/swap/**
   - ansible/roles/node_exporter/**
 
 k3s:
