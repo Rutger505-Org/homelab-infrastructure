@@ -1,0 +1,32 @@
+[Unit]
+Description=SeaweedFS web dashboard (weed admin)
+After=seaweedfs.service
+Wants=seaweedfs.service
+RequiresMountsFor={{ seaweedfs_data_dir }}
+
+[Service]
+User=seaweedfs
+Group=seaweedfs
+WorkingDirectory={{ seaweedfs_data_dir }}
+Environment=GOMEMLIMIT={{ seaweedfs_dashboard_go_mem_limit }}
+MemoryMax={{ seaweedfs_dashboard_memory_max }}
+# Binds the LAN address so the reverse proxy (another host) can reach it; the
+# firewall only lets the proxy in. Worker gRPC (port + 10000) stays closed.
+ExecStart=/usr/local/bin/weed admin \
+  -options=/etc/seaweedfs/admin.options \
+  -ip={{ ansible_host }} \
+  -port={{ seaweedfs_dashboard_port }} \
+  -master=127.0.0.1:9333 \
+  -dataDir={{ seaweedfs_data_dir }}/admin \
+  -iceberg.port=0 \
+  -lance.port=0
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths={{ seaweedfs_data_dir }}
+
+[Install]
+WantedBy=multi-user.target

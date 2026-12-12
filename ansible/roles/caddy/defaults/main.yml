@@ -38,6 +38,9 @@ caddy_routes:
   # The finance app's MetalLB address in k3s (deploy/main.tf in Rutger505-Org/finance).
   finance:
     upstream: http://192.168.178.234:80
+  # SeaweedFS dashboard (seaweedfs_dashboard_port), firewalled to this proxy.
+  seaweedfs:
+    upstream: http://192.168.178.214:23646
 
 # Old name => route name: <old>.homelab.rutgerpronk.com redirects there, path kept.
 caddy_redirects:
