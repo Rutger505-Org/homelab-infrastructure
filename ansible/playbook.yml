@@ -69,6 +69,7 @@
   hosts: object_storage
   become: true
   roles:
+    - swap
     - seaweedfs
     - node_exporter
 

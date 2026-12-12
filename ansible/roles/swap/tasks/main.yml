@@ -1,0 +1,70 @@
+# For ext4 guests. zeroclaw (btrfs) has its own swapfile in its role.
+- name: Check the swapfile
+  ansible.builtin.stat:
+    path: /swapfile
+  register: swap_file
+
+- name: Read active swap
+  ansible.builtin.command: swapon --show=NAME --noheadings
+  register: swap_active
+  changed_when: false
+  check_mode: false
+
+# Resizing a swapfile in place isn't possible, so it's turned off and
+# recreated. Check mode skips these commands, so on a first run mkswap and
+# swapon never touch a file that doesn't exist.
+- name: Create the swapfile at its size
+  when: swap_file.stat.size | default(0) != swap_size_mib * 1024 * 1024
+  block:
+    - name: Turn off the old swapfile
+      ansible.builtin.command: swapoff /swapfile
+      when: "'/swapfile' in swap_active.stdout_lines"
+      changed_when: true
+
+    - name: Remove the old swapfile
+      ansible.builtin.file:
+        path: /swapfile
+        state: absent
+
+    - name: Allocate the swapfile
+      ansible.builtin.command: fallocate -l {{ swap_size_mib }}M /swapfile
+      changed_when: true
+
+    # Before mkswap, which warns about a readable swapfile.
+    - name: Restrict the new swapfile to root
+      ansible.builtin.file:
+        path: /swapfile
+        mode: "0600"
+      when: not ansible_check_mode
+
+    - name: Format the swapfile
+      ansible.builtin.command: mkswap /swapfile
+      changed_when: true
+
+- name: Restrict the swapfile to root
+  ansible.builtin.file:
+    path: /swapfile
+    mode: "0600"
+  when: not ansible_check_mode or swap_file.stat.exists
+
+- name: Mount the swapfile on boot
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    regexp: "^/swapfile\\s"
+    line: /swapfile none swap sw 0 0
+
+# A recreated file was turned off above, so it's off here too.
+- name: Turn on the swapfile
+  ansible.builtin.command: swapon /swapfile
+  when: >-
+    '/swapfile' not in swap_active.stdout_lines
+    or swap_file.stat.size | default(0) != swap_size_mib * 1024 * 1024
+  changed_when: true
+
+- name: Set swappiness
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-swap.conf
+    content: |
+      vm.swappiness = {{ swap_swappiness }}
+    mode: "0644"
+  notify: Apply sysctl

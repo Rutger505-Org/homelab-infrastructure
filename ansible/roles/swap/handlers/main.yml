@@ -1,0 +1,3 @@
+- name: Apply sysctl
+  ansible.builtin.command: sysctl -p /etc/sysctl.d/99-swap.conf
+  changed_when: true

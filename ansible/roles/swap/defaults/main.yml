@@ -1,0 +1,4 @@
+# Swapfile on the root disk (ext4). Changing the size recreates it.
+swap_size_mib: 1024
+# Low: swap only to survive a memory spike, not to page out idle services.
+swap_swappiness: 10
