@@ -1,0 +1,3 @@
+# Node RAM use (%) above which Proxmox shrinks VM balloons towards their
+# memory_min (Proxmox default 80). Per-node option, needs Proxmox VE 9+.
+proxmox_ballooning_target: 70

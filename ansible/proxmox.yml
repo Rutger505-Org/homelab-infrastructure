@@ -4,3 +4,4 @@
   roles:
     - proxmox_no_nag
     - proxmox_tag_colors
+    - proxmox_ballooning
