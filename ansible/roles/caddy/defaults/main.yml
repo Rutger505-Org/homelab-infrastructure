@@ -24,6 +24,9 @@ caddy_routes:
   # someclaw (custom ZeroClaw web UI) on the same VM (zeroclaw_someclaw_port).
   rocky:
     upstream: http://192.168.178.218:42618
+  # T3 Code on the same VM (zeroclaw_t3_code_port).
+  t3-code:
+    upstream: http://192.168.178.218:3773
   proxmox-lade:
     upstream: https://192.168.178.200:8006
     insecure_tls: true

@@ -15,6 +15,9 @@ zeroclaw_gateway_port: 42617
 # someclaw (Rutger505/someclaw), the custom web UI next to the official
 # dashboard. Its server.ts default; Caddy's rocky route points here.
 zeroclaw_someclaw_port: 42618
+# T3 Code (pingdotgg/t3code), installed by hand on the VM: `t3 service install`,
+# port in ~/.t3/service.env. Caddy's t3-code route points here.
+zeroclaw_t3_code_port: 3773
 # ~/.zeroclaw/.env and .secret_key. Only written when missing: the sync adds
 # new secrets to .env on the VM, so the copy here goes stale. config.toml's
 # secrets are encrypted with .secret_key, so both must come from the same VM.
