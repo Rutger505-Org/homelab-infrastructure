@@ -18,6 +18,12 @@ zeroclaw_someclaw_port: 42618
 # T3 Code (pingdotgg/t3code), installed by hand on the VM: `t3 service install`,
 # port in ~/.t3/service.env. Caddy's t3-code route points here.
 zeroclaw_t3_code_port: 3773
+# Paths dev-env must not stow (regexes, ~/.config/dev-env/stow-ignore):
+# zeroclaw-config's agent-instructions owns them, giving Claude Code and Codex
+# Rocky's instructions. someclaw is dev-env's laptop skill, named like Rocky's.
+zeroclaw_dev_env_stow_ignore:
+  - ^\.claude/CLAUDE\.md
+  - ^\.claude/skills/someclaw
 # ~/.zeroclaw/.env and .secret_key. Only written when missing: the sync adds
 # new secrets to .env on the VM, so the copy here goes stale. config.toml's
 # secrets are encrypted with .secret_key, so both must come from the same VM.
