@@ -17,7 +17,7 @@
 # (seconds before the next guest starts), both optional. DNS starts first so
 # the other guests resolve on boot; after a node crash guests came up without
 # it.
-# - 1: adguard-1, adguard-2 (DNS/DHCP)
+# - 1: adguard-1, adguard-2 (DNS)
 # - 2: tailscale, tailscale-2, reverse-proxy
 # - 3: seaweedfs
 # - 4: k3s
@@ -36,11 +36,11 @@
 # - proxmox-lade: VMs memory 17 GB, memory_min 12 GB; containers 0.75 GB
 # - proxmox-prodesk: VMs memory 5.5 GB, memory_min 4 GB; containers 3 GB
 #
-# Redundancy: DNS/DHCP (adguard) and the Tailscale subnet router run once on
+# Redundancy: DNS (adguard) and the Tailscale subnet router run once on
 # each node, so either node can go down without taking the LAN's DNS or the
 # tailnet route with it.
 #
-# LAN addresses (192.168.178.x, static, outside the router's DHCP range):
+# LAN addresses (192.168.178.x, static, outside the modem's DHCP range):
 # - .199-.200: Proxmox nodes
 # - .201-.229: VMs
 # - .230-.250: MetalLB, Kubernetes LoadBalancer services
@@ -179,11 +179,7 @@ all:
           # DNS for every other guest, so it starts first.
           startup_order: 1
           startup_up_delay: 15
-          # Each instance leases its own half of the pool, so the two never
-          # hand out the same address (AdGuard Home has no DHCP failover).
-          adguard_dhcp_range_start: 192.168.178.20
-          adguard_dhcp_range_end: 192.168.178.100
-        # Second DNS/DHCP server on the other node.
+        # Second DNS server on the other node.
         adguard-2:
           guest_type: lxc
           ansible_host: 192.168.178.206
@@ -199,8 +195,6 @@ all:
           data_disk_size: 0
           startup_order: 1
           startup_up_delay: 15
-          adguard_dhcp_range_start: 192.168.178.101
-          adguard_dhcp_range_end: 192.168.178.180
     reverse_proxy:
       hosts:
         reverse-proxy:

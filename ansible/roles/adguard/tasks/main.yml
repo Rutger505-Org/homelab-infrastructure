@@ -114,45 +114,6 @@
   notify: Restart adguard
   no_log: true
 
-# Only the dhcp settings are Ansible's; everything else in the file stays as the
-# web UI left it. dhcp.enabled is left out on purpose: it is switched in the web
-# UI together with the modem's DHCP, and AdGuard Home defaults it to off. Written
-# only when it differs, so a deploy without changes does not restart AdGuard Home.
-- name: Read config
-  ansible.builtin.slurp:
-    src: "{{ adguard_dir }}/AdGuardHome.yaml"
-  register: adguard_config_file
-  when: not ansible_check_mode or adguard_unit_file.stat.exists
-  no_log: true
-
-- name: Write DHCP settings
-  ansible.builtin.copy:
-    dest: "{{ adguard_dir }}/AdGuardHome.yaml"
-    content: "{{ adguard_config_new | to_nice_yaml(indent=2) }}"
-    owner: adguard
-    group: adguard
-    mode: "0600"
-  when:
-    - adguard_config_file is not skipped
-    - adguard_config_new != adguard_config
-  notify: Restart adguard
-  no_log: true
-  vars:
-    adguard_config: "{{ adguard_config_file.content | b64decode | from_yaml }}"
-    adguard_config_new: "{{ adguard_config | combine({'dhcp': adguard_dhcp}, recursive=true) }}"
-    adguard_dhcp:
-      interface_name: "{{ ansible_facts.default_ipv4.interface }}"
-      local_domain_name: lan
-      dhcpv4:
-        gateway_ip: "{{ ansible_facts.default_ipv4.gateway }}"
-        subnet_mask: "{{ ansible_facts.default_ipv4.netmask }}"
-        range_start: "{{ adguard_dhcp_range_start }}"
-        range_end: "{{ adguard_dhcp_range_end }}"
-        lease_duration: "{{ adguard_dhcp_lease_duration | int }}"
-        # Option 6: DNS servers. Without it a lease only names this instance.
-        options:
-          - "6 ips {{ adguard_dhcp_dns_servers | join(',') }}"
-
 - name: Write systemd unit
   ansible.builtin.template:
     src: adguard.service.j2

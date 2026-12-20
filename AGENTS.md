@@ -9,7 +9,7 @@ Proxmox VMs/LXCs (OpenTofu), guest config (Ansible), Cloudflare DNS, AdGuard rew
 - Guest DNS is static from tofu (`local.nameservers` in `proxmox/main.tf`): guests → both AdGuards, AdGuard → modem. **Never add the modem as fallback** (resolved switches to it, `*.homelab` then resolves to the public IP).
 
 ## Network SPOFs
-- All home DNS + DHCP = `adguard-1` (prodesk) + `adguard-2` (lade). Both down = house offline-ish.
+- Guest DNS (and PC/laptop, set on the machines) = `adguard-1` (prodesk) + `adguard-2` (lade). Both down = guests can't resolve. Modem does LAN DHCP + DNS for everything else.
 - CI + remote access reach the LAN only via subnet routers `tailscale` (lade) + `tailscale-2` (prodesk). Both down = run locally (README).
 - One Proxmox node down = one of each pair gone. Never take down both nodes, or both of a pair, at once.
 

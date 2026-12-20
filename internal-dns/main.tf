@@ -4,13 +4,14 @@ locals {
   # Every <service>.homelab.rutgerpronk.com goes to the reverse proxy, which
   # holds the wildcard certificate and routes by name (caddy_routes in
   # ansible/roles/caddy). Only exists in AdGuard Home, so it resolves for
-  # LAN clients that use it as DNS server. Outside the LAN the public
-  # *.rutgerpronk.com wildcard still answers with the home IP.
+  # guests and the machines set to use it as DNS server. Every other client
+  # (other LAN devices, outside the LAN) gets the public *.rutgerpronk.com
+  # wildcard, which answers with the home IP.
   reverse_proxy = "192.168.178.207"
 }
 
 # Both AdGuard Home instances (the adguard group in ansible/inventory.yml)
-# get the same rewrites and lists: DHCP clients use either one.
+# get the same rewrites and lists: clients use either one.
 module "adguard" {
   source = "./modules/adguard"
   providers = {
