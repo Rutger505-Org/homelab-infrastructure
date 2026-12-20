@@ -297,14 +297,29 @@
         path: "{{ zeroclaw_home }}/{{ item }}"
         state: directory
         mode: "0700"
-      loop: [.ssh, .claude, .local/bin, .config/systemd/user]
+      loop: [.ssh, .claude, .local/bin, .config/systemd/user, .config/dev-env]
+
+    # Read by dev-env-stow too, so its every-minute restow skips them as well.
+    - name: Keep agent-instructions' paths out of dev-env's stow
+      ansible.builtin.copy:
+        content: "{{ zeroclaw_dev_env_stow_ignore | join('\n') }}\n"
+        dest: "{{ zeroclaw_home }}/.config/dev-env/stow-ignore"
+        mode: "0644"
 
     - name: Link dev-env configs
       ansible.builtin.command:
-        argv: [stow, --verbose, "--target={{ zeroclaw_home }}", .]
+        argv: "{{ ['stow', '--verbose', '--target=' ~ zeroclaw_home]
+          + zeroclaw_dev_env_stow_ignore | map('regex_replace', '^', '--ignore=') | list
+          + ['.'] }}"
         chdir: "{{ zeroclaw_home }}/.local/share/dev-env"
       register: zeroclaw_stow
       changed_when: "'LINK' in zeroclaw_stow.stderr"
+
+    # zeroclaw-sync reruns it every minute; here so a fresh VM has it at once.
+    - name: Give Claude Code and Codex Rocky's instructions and skills
+      ansible.builtin.command: "{{ zeroclaw_home }}/.zeroclaw/agent-instructions/apply"
+      register: zeroclaw_agent_instructions
+      changed_when: zeroclaw_agent_instructions.stdout | length > 0
 
     # Pushes local dev-env commits and fast-forwards every minute.
     - name: Enable the dev-env update timer
