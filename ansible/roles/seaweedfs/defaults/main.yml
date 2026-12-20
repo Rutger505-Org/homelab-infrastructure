@@ -30,8 +30,16 @@ seaweedfs_buckets:
   - clips
   - artifacts
 # Private: no anonymous read; listing/reading only with the admin key.
+# expire_days sets an S3 lifecycle rule: the daily seaweedfs-lifecycle timer
+# deletes objects older than that, existing ones included. Without it the role
+# removes any lifecycle rule, so objects stay forever.
 seaweedfs_private_buckets:
-  - wsconnect-logs
+  - name: wsconnect-logs
+    expire_days: 30
+# Daily lifecycle pass (weed shell, short-lived). Takes ~110 MB unbounded; keep
+# it small next to weed and the dashboard on the VM's memory_min.
+seaweedfs_lifecycle_go_mem_limit: 64MiB
+seaweedfs_lifecycle_memory_max: 192M
 seaweedfs_admin_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_ADMIN_ACCESS_KEY') }}"
 seaweedfs_admin_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_ADMIN_SECRET_KEY') }}"
 # Write-only key for wsconnect-logs: baked into the workstation-connect APK and the laptop's
