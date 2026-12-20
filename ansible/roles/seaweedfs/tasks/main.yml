@@ -15,9 +15,12 @@
 # The S3 gRPC port cannot be bound separately from the S3 port, and it accepts
 # unauthenticated identity changes. Only SSH and S3 are reachable from the LAN
 # (plus the node exporter, from the k3s nodes only).
-- name: Install nftables
+- name: Install packages
   ansible.builtin.apt:
-    name: nftables
+    name:
+      - nftables
+      # Signs the S3 lifecycle calls.
+      - curl
 
 - name: Write firewall rules
   ansible.builtin.template:
@@ -192,6 +195,83 @@
   ansible.builtin.command: weed shell
   args:
     stdin: s3.bucket.create --name {{ item }}
-  loop: "{{ seaweedfs_buckets + seaweedfs_private_buckets }}"
+  loop: "{{ seaweedfs_buckets + seaweedfs_private_buckets | map(attribute='name') }}"
   when: item not in (seaweedfs_bucket_list.stdout_lines | map('trim') | map('split') | map('first') | list)
   changed_when: true
+
+# curl signs the lifecycle calls with the admin key; a config file keeps the
+# key out of the process list and the task arguments.
+- name: Write admin curl config
+  ansible.builtin.template:
+    src: s3-admin.curlrc.j2
+    dest: /etc/seaweedfs/s3-admin.curlrc
+    owner: root
+    group: root
+    mode: "0600"
+  register: seaweedfs_admin_curlrc
+  no_log: true
+
+# uri can't sign S3 requests (SigV4); curl can.
+- name: Read bucket lifecycle rules  # noqa: command-instead-of-module
+  ansible.builtin.command: >-
+    curl -sS -K /etc/seaweedfs/s3-admin.curlrc -w '\n%{http_code}'
+    http://127.0.0.1:{{ seaweedfs_s3_port }}/{{ item.name }}?lifecycle
+  loop: "{{ seaweedfs_private_buckets }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: seaweedfs_lifecycle_current
+  changed_when: false
+  check_mode: false
+  # Check mode doesn't write the curl config; on first deploy it isn't there yet.
+  when: not (ansible_check_mode and seaweedfs_admin_curlrc is changed)
+  failed_when: seaweedfs_lifecycle_current.stdout_lines[-1] not in ['200', '404']
+
+- name: Set bucket lifecycle rules  # noqa: command-instead-of-module
+  ansible.builtin.command: >-
+    curl -sS --fail-with-body -K /etc/seaweedfs/s3-admin.curlrc -X PUT
+    --data-binary {{ seaweedfs_lifecycle_xml | quote }}
+    http://127.0.0.1:{{ seaweedfs_s3_port }}/{{ item.item.name }}?lifecycle
+  loop: "{{ seaweedfs_lifecycle_current.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  vars:
+    seaweedfs_lifecycle_xml: "{{ ''.join([
+      '<LifecycleConfiguration><Rule><ID>expire</ID><Status>Enabled</Status><Filter><Prefix></Prefix></Filter>',
+      '<Expiration><Days>' ~ item.item.expire_days ~ '</Days></Expiration></Rule></LifecycleConfiguration>']) }}"
+  when:
+    - item is not skipped
+    - item.item.expire_days is defined
+    - item.stdout_lines[:-1] | join('') != seaweedfs_lifecycle_xml
+  changed_when: true
+  notify: Start seaweedfs-lifecycle
+
+- name: Remove bucket lifecycle rules  # noqa: command-instead-of-module
+  ansible.builtin.command: >-
+    curl -sS --fail-with-body -K /etc/seaweedfs/s3-admin.curlrc -X DELETE
+    http://127.0.0.1:{{ seaweedfs_s3_port }}/{{ item.item.name }}?lifecycle
+  loop: "{{ seaweedfs_lifecycle_current.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when:
+    - item is not skipped
+    - item.item.expire_days is not defined
+    - item.stdout_lines[-1] == '200'
+  changed_when: true
+
+- name: Write lifecycle systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    mode: "0644"
+  loop:
+    - seaweedfs-lifecycle.service
+    - seaweedfs-lifecycle.timer
+  register: seaweedfs_lifecycle_units
+
+- name: Enable lifecycle timer
+  ansible.builtin.systemd_service:
+    name: seaweedfs-lifecycle.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not (ansible_check_mode and seaweedfs_lifecycle_units is changed)

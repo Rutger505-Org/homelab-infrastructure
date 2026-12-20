@@ -1,0 +1,23 @@
+[Unit]
+Description=SeaweedFS S3 lifecycle pass (expires objects per bucket lifecycle rule)
+Requires=seaweedfs.service
+After=seaweedfs.service
+
+[Service]
+Type=oneshot
+User=seaweedfs
+Group=seaweedfs
+Environment=GOMEMLIMIT={{ seaweedfs_lifecycle_go_mem_limit }}
+# Runs what the admin+worker plugin stack would schedule, without a resident
+# worker. The first pass after a rule change walks the whole bucket, so
+# objects written before the rule expire too. weed server listens for S3 gRPC
+# on the S3 port + 10000.
+StandardInputText=s3.lifecycle.run-shard -shards 0-15 -s3 127.0.0.1:{{ seaweedfs_s3_port + 10000 }} -events 0 -runtime 1h
+StandardOutput=journal
+ExecStart=/usr/local/bin/weed shell
+MemoryMax={{ seaweedfs_lifecycle_memory_max }}
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+# weed shell writes its history and glog files to /tmp.
+PrivateTmp=true
