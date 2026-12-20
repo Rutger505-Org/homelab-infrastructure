@@ -105,6 +105,8 @@
 - name: Install AdGuard Home
   hosts: adguard
   become: true
+  # One at a time: a restart of both at once leaves every guest without DNS.
+  serial: 1
   roles:
     - adguard
 
