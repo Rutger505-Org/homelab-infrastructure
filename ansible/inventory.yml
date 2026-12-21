@@ -64,6 +64,7 @@ all:
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICaVEo3BA5BZHtu5shSj/aLYBFT5pxkBMOk69lw/ewWK rutger@rutger-desktop-omarchy
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJWqMziuQxU76b0XIGdBuk48tjN71/D4FGZst0W3Mkya rutger@rutger-cheapcargo-laptop-omarchy
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKagpXLArRxy9eN+UDM0jev6zGoMZjdlqNNyyCvz2UBl rutger@rutger-laptop
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJA4Uey+i6FjE7a7jAmp8mJwILZ+SD4J5utcLQ5cbw6B rutger@rutger-desktop
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAzdG1/zOJzA5TzmRdGS6O/iCEAirVxAFLAbbYyuJeaN homelab-ci
   children:
     object_storage:
