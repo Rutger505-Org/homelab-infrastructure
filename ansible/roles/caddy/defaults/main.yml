@@ -19,12 +19,7 @@ caddy_routes:
     upstream: http://192.168.178.205:80
   adguard-2:
     upstream: http://192.168.178.206:80
-  zeroclaw:
-    upstream: http://192.168.178.218:42617
-  # someclaw (custom ZeroClaw web UI) on the same VM (zeroclaw_someclaw_port).
-  rocky:
-    upstream: http://192.168.178.218:42618
-  # T3 Code on the same VM (zeroclaw_t3_code_port).
+  # T3 Code on the zeroclaw VM (zeroclaw_t3_code_port).
   t3-code:
     upstream: http://192.168.178.218:3773
   proxmox-lade:
@@ -46,5 +41,4 @@ caddy_routes:
     upstream: http://192.168.178.214:23646
 
 # Old name => route name: <old>.homelab.rutgerpronk.com redirects there, path kept.
-caddy_redirects:
-  someclaw: rocky
+caddy_redirects: {}

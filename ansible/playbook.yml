@@ -116,7 +116,7 @@
   roles:
     - caddy
 
-- name: Install ZeroClaw
+- name: Set up the zeroclaw agent VM
   hosts: zeroclaw_gateway
   become: true
   roles:
