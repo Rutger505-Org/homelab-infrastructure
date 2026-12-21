@@ -9,11 +9,12 @@ zeroclaw_timezone: Europe/Amsterdam
 # port in ~/.t3/service.env. Caddy's t3-code route points here.
 zeroclaw_t3_code_port: 3773
 # Paths dev-env must not stow (regexes, ~/.config/dev-env/stow-ignore):
-# ~/.agents' bin/apply links ~/.claude/CLAUDE.md to its AGENTS.md. someclaw is
-# dev-env's laptop skill, named like an old skill of the VM's agents.
+# ~/.agents' bin/apply links ~/.claude/CLAUDE.md to its AGENTS.md. t3-thread is
+# dev-env's laptop skill for reaching this VM's T3 threads over SSH; agents here
+# have T3's own tools.
 zeroclaw_dev_env_stow_ignore:
   - ^\.claude/CLAUDE\.md
-  - ^\.claude/skills/someclaw
+  - ^\.claude/skills/t3-thread
 # GitHub key of the VM (zeroclaw-vm-managed on Rutger505): agents, dev-env and
 # the project repos.
 zeroclaw_ssh_private_key: "{{ lookup('ansible.builtin.env', 'ZEROCLAW_SSH_PRIVATE_KEY') }}"
