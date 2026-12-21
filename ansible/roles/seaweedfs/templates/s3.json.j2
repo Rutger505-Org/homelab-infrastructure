@@ -11,6 +11,16 @@
       "actions": ["Write:wsconnect-logs"]
     },
     {
+      "name": "fastify-logs",
+      "credentials": [{"accessKey": seaweedfs_fastify_logs_access_key, "secretKey": seaweedfs_fastify_logs_secret_key}],
+      "actions": ["Write:fastify-logs"]
+    },
+    {
+      "name": "fastui-logs",
+      "credentials": [{"accessKey": seaweedfs_fastui_logs_access_key, "secretKey": seaweedfs_fastui_logs_secret_key}],
+      "actions": ["Write:fastui-logs"]
+    },
+    {
       "name": "anonymous",
       "actions": seaweedfs_buckets | map('regex_replace', '^', 'Read:') | list
     }
