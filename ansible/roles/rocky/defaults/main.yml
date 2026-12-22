@@ -4,8 +4,10 @@
 rocky_swap_mb: 4096
 # The login user from cloud-init; the agents run as this user.
 rocky_user: "{{ ansible_user }}"
-# T3 Code (pingdotgg/t3code), installed by hand on the VM: `t3 service install`,
-# port in ~/.t3/service.env. Caddy's t3-code route points here.
+# T3 Code (pingdotgg/t3code). Minimum version: a newer one from `t3 update` on
+# the VM stays. A bump restarts T3 Code, which ends its running agents.
+rocky_t3_code_version: 0.1.16
+# Caddy's t3-code route points here.
 rocky_t3_code_port: 3773
 # Paths workstation must not stow (regexes, ~/.config/workstation/stow-ignore):
 # ~/.agents' bin/apply links ~/.claude/CLAUDE.md to its AGENTS.md. t3-thread is
