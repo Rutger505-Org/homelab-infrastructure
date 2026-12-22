@@ -5,7 +5,7 @@ Two Proxmox nodes running Debian VMs (rocky: Arch) and LXC containers, all as co
 ## Where things live
 
 - `ansible/inventory.yml`: every VM and container (address, id, node, size) and the LAN/IPv6 address plan. Source of truth for OpenTofu and Ansible.
-- `proxmox/` (OpenTofu): creates the VMs from cloud images and the containers from the Debian template. cloud-init only sets the login user, SSH keys and guest agent; a container only gets root's SSH keys. Also the guest agent privileges of the shared monitoring token (`monitoring.tf`).
+- `proxmox/` (OpenTofu): creates the VMs from cloud images and the containers from the Debian template. cloud-init only sets the login user, SSH keys and guest agent; a container only gets root's SSH keys.
 - `ansible/playbook.yml`, `ansible/roles/<role>/`: configures each guest. Versions and settings in the role's `defaults/`.
 - `ansible/proxmox.yml`, `ansible/proxmox-inventory.yml`: the Proxmox nodes themselves (no-nag patch, tag colors), over root SSH. Separate inventory so OpenTofu never sees the nodes.
 - `dns/` (OpenTofu): every Cloudflare record of `rutgerpronk.com` and `rutgerpronk.nl`. Dashboard edits are drift and get reverted.
@@ -25,7 +25,7 @@ OpenTofu state is in the R2 bucket `homelab-tofu-state` (one key per root), encr
 
 ## Common changes
 
-- Add a VM: host in the inventory (all size fields required, no defaults; `memory_min` is the balloon floor, see the inventory header), a play in `playbook.yml`, the group in `deploy-services.yaml`. Optional `os: arch`, `ansible_user`. For real memory metrics in Grafana: role `node_exporter` in its play, `ansible/roles/node_exporter/**` in its `deploy-services.yaml` entry, port 9100 open to the k3s nodes in its firewall, and its address in `node_exporter_targets` in kubernetes-infrastructure's 7-monitoring.
+- Add a VM: host in the inventory (all size fields required, no defaults; `memory_min` is the balloon floor, see the inventory header), a play in `playbook.yml`, the group in `deploy-services.yaml`. Optional `os: arch`, `ansible_user`. For real memory metrics in Grafana: role `node_exporter` in its play, `ansible/roles/node_exporter/**` in its `deploy-services.yaml` entry, port 9100 open to the k3s nodes in its firewall, and its address in scrape job `node-vms` in kubernetes-infrastructure's `7-monitoring/main.tf`.
 - VM or container: LAN-only services are unprivileged LXC containers (`guest_type: lxc`, see the inventory header), anything reachable from the internet stays a VM. Containers log in as root without sudo, so a role must not rely on `become` switching users. Docker needs `lxc_keyctl: true`, a TUN device `lxc_devices: [/dev/net/tun]`.
 - Both are root@pam only in Proxmox, which an API token never is: OpenTofu mints a root@pam ticket over its root SSH login for calls under `/nodes/` (`root_ticket` in `proxmox/providers.tf`).
 - Move a VM to a container: `guest_type: lxc` and a new `vm_id` on the host. Stop the old VM first if the container takes over its address, and copy data over by hand (tar over SSH, then rerun the deploy).
