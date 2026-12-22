@@ -11,6 +11,7 @@ shared: &shared
   - ansible/playbook.yml
   - ansible/roles/ssh_keys/**
   - ansible/roles/journald/**
+  - ansible/roles/timezone/**
   - proxmox/**
 
 object_storage:
@@ -51,3 +52,4 @@ proxmox:
   - ansible/proxmox.yml
   - ansible/proxmox-inventory.yml
   - ansible/roles/proxmox_*/**
+  - ansible/roles/timezone/**

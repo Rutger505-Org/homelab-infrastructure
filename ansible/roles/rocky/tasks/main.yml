@@ -80,14 +80,6 @@
     name: nftables
     enabled: true
 
-# What timedatectl set-timezone writes.
-- name: Set the timezone
-  ansible.builtin.file:
-    src: ../usr/share/zoneinfo/{{ rocky_timezone }}
-    dest: /etc/localtime
-    state: link
-    force: true
-
 # cloud-init set the hostname once from the snippet the VM was created with
 # (zeroclaw); it leaves a hostname changed after that alone.
 - name: Set the hostname

@@ -1,0 +1,19 @@
+- name: Check that the timezone data exists
+  ansible.builtin.stat:
+    path: /usr/share/zoneinfo/{{ timezone_name }}
+  register: timezone_data
+
+- name: Require the timezone data
+  ansible.builtin.assert:
+    that: timezone_data.stat.exists
+    fail_msg: "{{ timezone_name }} is not in /usr/share/zoneinfo; is tzdata installed?"
+    quiet: true
+
+# What timedatectl set-timezone writes. systemd timers follow it at once,
+# running services only after their next restart.
+- name: Set the timezone
+  ansible.builtin.file:
+    src: ../usr/share/zoneinfo/{{ timezone_name }}
+    dest: /etc/localtime
+    state: link
+    force: true
