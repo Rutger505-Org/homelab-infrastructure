@@ -4,7 +4,6 @@
 rocky_swap_mb: 4096
 # The login user from cloud-init; the agents run as this user.
 rocky_user: "{{ ansible_user }}"
-rocky_timezone: Europe/Amsterdam
 # T3 Code (pingdotgg/t3code), installed by hand on the VM: `t3 service install`,
 # port in ~/.t3/service.env. Caddy's t3-code route points here.
 rocky_t3_code_port: 3773
