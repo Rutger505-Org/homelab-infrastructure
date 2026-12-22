@@ -116,9 +116,9 @@
   roles:
     - caddy
 
-- name: Set up the zeroclaw agent VM
-  hosts: zeroclaw_gateway
+- name: Set up the rocky agent VM
+  hosts: agent_vm
   become: true
   roles:
-    - zeroclaw
+    - rocky
     - node_exporter

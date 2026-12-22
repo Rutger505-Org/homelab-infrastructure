@@ -1,4 +1,4 @@
-# For ext4 guests. zeroclaw (btrfs) has its own swapfile in its role.
+# For ext4 guests. rocky (btrfs) has its own swapfile in its role.
 - name: Check the swapfile
   ansible.builtin.stat:
     path: /swapfile

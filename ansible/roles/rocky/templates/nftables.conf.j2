@@ -14,7 +14,7 @@ table inet host_firewall {
 
     tcp dport 22 accept
     # T3 Code, only through the reverse proxy
-    ip saddr { {{ groups['reverse_proxy'] | map('extract', hostvars, 'ansible_host') | join(', ') }} } tcp dport {{ zeroclaw_t3_code_port }} accept
+    ip saddr { {{ groups['reverse_proxy'] | map('extract', hostvars, 'ansible_host') | join(', ') }} } tcp dport {{ rocky_t3_code_port }} accept
     # node exporter (role node_exporter), scraped by Prometheus in k3s; pod
     # traffic is masqueraded to the node IP
     ip saddr { {{ (groups['k3s_server'] + groups['k3s_agent']) | map('extract', hostvars, 'ansible_host') | join(', ') }} } tcp dport 9100 accept
@@ -27,6 +27,6 @@ table inet host_firewall {
     # other IPv6 hosts are fine), which broke gog/Calendar. gai.conf can't fix
     # it: gog is a static Go binary that sorts addresses itself. A reset makes
     # every client fall back to IPv4 at once.
-    ip6 daddr { {{ zeroclaw_google_ipv6_ranges | join(', ') }} } meta l4proto tcp reject with tcp reset
+    ip6 daddr { {{ rocky_google_ipv6_ranges | join(', ') }} } meta l4proto tcp reject with tcp reset
   }
 }

@@ -19,7 +19,7 @@ caddy_routes:
     upstream: http://192.168.178.205:80
   adguard-2:
     upstream: http://192.168.178.206:80
-  # T3 Code on the zeroclaw VM (zeroclaw_t3_code_port).
+  # T3 Code on the rocky VM (rocky_t3_code_port).
   t3-code:
     upstream: http://192.168.178.218:3773
   proxmox-lade:

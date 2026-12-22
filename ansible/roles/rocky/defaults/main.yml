@@ -1,28 +1,28 @@
 # Agent VM: Claude Code and Codex in T3 Code threads. Their instructions,
 # skills and timers come from Rutger505/agents in ~/.agents.
 # /swap/swapfile, on top of the 6 GB RAM.
-zeroclaw_swap_mb: 4096
+rocky_swap_mb: 4096
 # The login user from cloud-init; the agents run as this user.
-zeroclaw_user: "{{ ansible_user }}"
-zeroclaw_timezone: Europe/Amsterdam
+rocky_user: "{{ ansible_user }}"
+rocky_timezone: Europe/Amsterdam
 # T3 Code (pingdotgg/t3code), installed by hand on the VM: `t3 service install`,
 # port in ~/.t3/service.env. Caddy's t3-code route points here.
-zeroclaw_t3_code_port: 3773
+rocky_t3_code_port: 3773
 # Paths workstation must not stow (regexes, ~/.config/workstation/stow-ignore):
 # ~/.agents' bin/apply links ~/.claude/CLAUDE.md to its AGENTS.md. t3-thread is
 # workstation's laptop skill for reaching this VM's T3 threads over SSH; agents
 # here have T3's own tools.
-zeroclaw_workstation_stow_ignore:
+rocky_workstation_stow_ignore:
   - ^\.claude/CLAUDE\.md
   - ^\.claude/skills/t3-thread
 # GitHub key of the VM (zeroclaw-vm-managed on Rutger505): agents, workstation and
-# the project repos.
-zeroclaw_ssh_private_key: "{{ lookup('ansible.builtin.env', 'ZEROCLAW_SSH_PRIVATE_KEY') }}"
+# the project repos. Secret name from when the VM was zeroclaw.
+rocky_ssh_private_key: "{{ lookup('ansible.builtin.env', 'ZEROCLAW_SSH_PRIVATE_KEY') }}"
 # Read-only client certificate. Secret name from the old OpenClaw VM.
-zeroclaw_readonly_kubeconfig: "{{ lookup('ansible.builtin.env', 'OPENCLAW_READONLY_KUBECONFIG') }}"
+rocky_readonly_kubeconfig: "{{ lookup('ansible.builtin.env', 'OPENCLAW_READONLY_KUBECONFIG') }}"
 # The agent's tools plus the CLI tools workstation's shell configs use; its
 # install.sh is desktop-only and never runs here.
-zeroclaw_packages:
+rocky_packages:
   - actionlint
   - ansible-core
   - ansible-lint
@@ -80,11 +80,11 @@ zeroclaw_packages:
   - zoxide
   - zsh
 # AUR, through yay from the chaotic-aur repository (workstation uses the same).
-zeroclaw_aur_packages:
+rocky_aur_packages:
   - gogcli-bin
 
 # Google's IPv6 allocations, forced to IPv4 by the firewall (see nftables.conf.j2)
-zeroclaw_google_ipv6_ranges:
+rocky_google_ipv6_ranges:
   - 2001:4860::/32
   - 2404:6800::/32
   - 2607:f8b0::/32
