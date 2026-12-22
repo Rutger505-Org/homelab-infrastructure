@@ -143,3 +143,10 @@ moved {
   from = module.lxc["adguard"]
   to   = module.lxc["adguard-1"]
 }
+
+# Renamed from zeroclaw: keep VM 913. The new name only renames the Proxmox VM
+# in place; the cloud-init snippet keeps its old name and content (ignored).
+moved {
+  from = module.vm["zeroclaw"]
+  to   = module.vm["rocky"]
+}

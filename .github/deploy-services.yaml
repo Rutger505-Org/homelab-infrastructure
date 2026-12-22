@@ -39,9 +39,9 @@ reverse_proxy:
   - *shared
   - ansible/roles/caddy/**
 
-zeroclaw_gateway:
+agent_vm:
   - *shared
-  - ansible/roles/zeroclaw/**
+  - ansible/roles/rocky/**
   - ansible/roles/node_exporter/**
 
 proxmox:

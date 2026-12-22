@@ -210,11 +210,11 @@ all:
           disk_size: 4
           data_disk_size: 0
           startup_order: 2
-    # Agent VM: Claude Code and Codex in T3 Code threads (was ZeroClaw, before
-    # that OpenClaw; the group name stayed).
-    zeroclaw_gateway:
+    # Agent VM: Claude Code and Codex in T3 Code threads (was zeroclaw, before
+    # that OpenClaw). The login user kept the old name.
+    agent_vm:
       hosts:
-        zeroclaw:
+        rocky:
           ansible_host: 192.168.178.218
           vm_id: 913
           proxmox_node: proxmox-lade

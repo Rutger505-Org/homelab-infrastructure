@@ -1,8 +1,8 @@
 - name: Check secrets
   ansible.builtin.assert:
     that:
-      - zeroclaw_ssh_private_key | length > 0
-      - zeroclaw_readonly_kubeconfig | length > 0
+      - rocky_ssh_private_key | length > 0
+      - rocky_readonly_kubeconfig | length > 0
     fail_msg: Set ZEROCLAW_SSH_PRIVATE_KEY and OPENCLAW_READONLY_KUBECONFIG.
     quiet: true
   no_log: true
@@ -11,13 +11,13 @@
 # adds it the same way and skips it when present.
 - name: Check for chaotic-aur
   ansible.builtin.command: grep -q '^\[chaotic-aur\]' /etc/pacman.conf
-  register: zeroclaw_chaotic
+  register: rocky_chaotic
   changed_when: false
-  failed_when: zeroclaw_chaotic.rc not in [0, 1]
+  failed_when: rocky_chaotic.rc not in [0, 1]
   check_mode: false
 
 - name: Add chaotic-aur
-  when: zeroclaw_chaotic.rc == 1
+  when: rocky_chaotic.rc == 1
   block:
     - name: Trust the chaotic-aur key
       ansible.builtin.shell: |
@@ -35,7 +35,7 @@
     - name: Enable chaotic-aur
       ansible.builtin.blockinfile:
         path: /etc/pacman.conf
-        marker: "# {mark} chaotic-aur (homelab-infrastructure, role zeroclaw)"
+        marker: "# {mark} chaotic-aur (homelab-infrastructure, role rocky)"
         block: |
           [chaotic-aur]
           Include = /etc/pacman.d/chaotic-mirrorlist
@@ -43,17 +43,17 @@
 # Arch only supports full upgrades, so installing always upgrades too.
 - name: Install packages
   ansible.builtin.command:
-    argv: "{{ ['pacman', '-Syu', '--needed', '--noconfirm', 'nftables', 'yay'] + zeroclaw_packages }}"
-  register: zeroclaw_pacman
-  changed_when: "'there is nothing to do' not in zeroclaw_pacman.stdout"
+    argv: "{{ ['pacman', '-Syu', '--needed', '--noconfirm', 'nftables', 'yay'] + rocky_packages }}"
+  register: rocky_pacman
+  changed_when: "'there is nothing to do' not in rocky_pacman.stdout"
 
 # yay refuses to run as root.
 - name: Install AUR packages
   become: false
   ansible.builtin.command:
-    argv: "{{ ['yay', '-S', '--needed', '--noconfirm'] + zeroclaw_aur_packages }}"
-  register: zeroclaw_yay
-  changed_when: "'there is nothing to do' not in zeroclaw_yay.stdout"
+    argv: "{{ ['yay', '-S', '--needed', '--noconfirm'] + rocky_aur_packages }}"
+  register: rocky_yay
+  changed_when: "'there is nothing to do' not in rocky_yay.stdout"
 
 # An upgraded kernel package removes the running kernel's modules, so nft
 # cannot load nf_tables until a reboot. Happens on the first deploy: cloud-init
@@ -61,11 +61,11 @@
 - name: Check the running kernel's modules
   ansible.builtin.stat:
     path: /usr/lib/modules/{{ ansible_facts.kernel }}
-  register: zeroclaw_kernel_modules
+  register: rocky_kernel_modules
 
 - name: Reboot into the upgraded kernel
   ansible.builtin.reboot:
-  when: not zeroclaw_kernel_modules.stat.exists
+  when: not rocky_kernel_modules.stat.exists
 
 # T3 Code listens on all addresses; only the reverse proxy may connect.
 - name: Write firewall rules
@@ -83,10 +83,17 @@
 # What timedatectl set-timezone writes.
 - name: Set the timezone
   ansible.builtin.file:
-    src: ../usr/share/zoneinfo/{{ zeroclaw_timezone }}
+    src: ../usr/share/zoneinfo/{{ rocky_timezone }}
     dest: /etc/localtime
     state: link
     force: true
+
+# cloud-init set the hostname once from the snippet the VM was created with
+# (zeroclaw); it leaves a hostname changed after that alone.
+- name: Set the hostname
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+    use: systemd
 
 # /tmp on disk instead of a tmpfs of half the RAM, so builds and logs there
 # don't eat memory. Masking doesn't unmount the running tmpfs: takes effect on
@@ -112,14 +119,14 @@
 - name: Check the swapfile
   ansible.builtin.stat:
     path: /swap/swapfile
-  register: zeroclaw_swapfile
+  register: rocky_swapfile
 
 - name: Recreate the swapfile at its new size
-  when: zeroclaw_swapfile.stat.size | default(0) != zeroclaw_swap_mb * 1024 * 1024
+  when: rocky_swapfile.stat.size | default(0) != rocky_swap_mb * 1024 * 1024
   block:
     - name: Turn off the swapfile
       ansible.builtin.command: swapoff /swap/swapfile
-      when: zeroclaw_swapfile.stat.exists
+      when: rocky_swapfile.stat.exists
       changed_when: true
 
     - name: Remove the old swapfile
@@ -130,7 +137,7 @@
     # mkswapfile sets the no-CoW and no-compression flags btrfs needs.
     - name: Create the swapfile
       ansible.builtin.command:
-        argv: [btrfs, filesystem, mkswapfile, --size, "{{ zeroclaw_swap_mb }}m", /swap/swapfile]
+        argv: [btrfs, filesystem, mkswapfile, --size, "{{ rocky_swap_mb }}m", /swap/swapfile]
       changed_when: true
 
     - name: Turn on the swapfile
@@ -145,23 +152,23 @@
 - name: Read the login user's home
   ansible.builtin.getent:
     database: passwd
-    key: "{{ zeroclaw_user }}"
+    key: "{{ rocky_user }}"
 
 - name: Set paths
   ansible.builtin.set_fact:
-    zeroclaw_home: "{{ ansible_facts.getent_passwd[zeroclaw_user][4] }}"
-    zeroclaw_uid: "{{ ansible_facts.getent_passwd[zeroclaw_user][1] }}"
+    rocky_home: "{{ ansible_facts.getent_passwd[rocky_user][4] }}"
+    rocky_uid: "{{ ansible_facts.getent_passwd[rocky_user][1] }}"
 
 - name: Enable lingering
-  ansible.builtin.command: loginctl enable-linger {{ zeroclaw_user }}
+  ansible.builtin.command: loginctl enable-linger {{ rocky_user }}
   args:
-    creates: /var/lib/systemd/linger/{{ zeroclaw_user }}
+    creates: /var/lib/systemd/linger/{{ rocky_user }}
 
 # Check mode skips the package install, so on a first run docker and its
 # group do not exist yet.
 - name: Add the user to the docker group
   ansible.builtin.user:
-    name: "{{ zeroclaw_user }}"
+    name: "{{ rocky_user }}"
     groups: docker
     append: true
   ignore_errors: "{{ ansible_check_mode }}"
@@ -183,7 +190,7 @@
 
 - name: Make zsh the login shell
   ansible.builtin.user:
-    name: "{{ zeroclaw_user }}"
+    name: "{{ rocky_user }}"
     shell: /usr/bin/zsh
   ignore_errors: "{{ ansible_check_mode }}"
 
@@ -193,8 +200,8 @@
   block:
     - name: Write GitHub SSH key
       ansible.builtin.copy:
-        dest: "{{ zeroclaw_home }}/.ssh/id_ed25519"
-        content: "{{ zeroclaw_ssh_private_key | trim }}\n"
+        dest: "{{ rocky_home }}/.ssh/id_ed25519"
+        content: "{{ rocky_ssh_private_key | trim }}\n"
         mode: "0600"
       no_log: true
 
@@ -202,27 +209,27 @@
     # earlier key makes signing fail ("contents do not match public").
     - name: Derive GitHub SSH public key
       ansible.builtin.command:
-        argv: [ssh-keygen, -y, -f, "{{ zeroclaw_home }}/.ssh/id_ed25519"]
-      register: zeroclaw_ssh_public_key
+        argv: [ssh-keygen, -y, -f, "{{ rocky_home }}/.ssh/id_ed25519"]
+      register: rocky_ssh_public_key
       changed_when: false
       check_mode: false
 
     - name: Write GitHub SSH public key
       ansible.builtin.copy:
-        dest: "{{ zeroclaw_home }}/.ssh/id_ed25519.pub"
-        content: "{{ zeroclaw_ssh_public_key.stdout | trim }}\n"
+        dest: "{{ rocky_home }}/.ssh/id_ed25519.pub"
+        content: "{{ rocky_ssh_public_key.stdout | trim }}\n"
         mode: "0644"
 
     - name: Create kube directory
       ansible.builtin.file:
-        path: "{{ zeroclaw_home }}/.kube"
+        path: "{{ rocky_home }}/.kube"
         state: directory
         mode: "0700"
 
     - name: Write read-only kubeconfig
       ansible.builtin.copy:
-        dest: "{{ zeroclaw_home }}/.kube/readonly.kubeconfig"
-        content: "{{ zeroclaw_readonly_kubeconfig | trim }}\n"
+        dest: "{{ rocky_home }}/.kube/readonly.kubeconfig"
+        content: "{{ rocky_readonly_kubeconfig | trim }}\n"
         mode: "0600"
       no_log: true
 
@@ -232,7 +239,7 @@
     - name: Clone workstation
       ansible.builtin.git:
         repo: git@github.com:Rutger505/workstation.git
-        dest: "{{ zeroclaw_home }}/.local/share/workstation"
+        dest: "{{ rocky_home }}/.local/share/workstation"
         version: main
         accept_newhostkey: true
         update: false
@@ -241,7 +248,7 @@
     # apps write into it.
     - name: Create directories workstation links into
       ansible.builtin.file:
-        path: "{{ zeroclaw_home }}/{{ item }}"
+        path: "{{ rocky_home }}/{{ item }}"
         state: directory
         mode: "0700"
       loop: [.ssh, .claude, .local/bin, .config/systemd/user, .config/workstation]
@@ -249,30 +256,30 @@
     # Read by workstation-stow, so its restow on every update skips them too.
     - name: Keep ~/.agents' paths out of workstation's stow
       ansible.builtin.copy:
-        content: "{{ zeroclaw_workstation_stow_ignore | join('\n') }}\n"
-        dest: "{{ zeroclaw_home }}/.config/workstation/stow-ignore"
+        content: "{{ rocky_workstation_stow_ignore | join('\n') }}\n"
+        dest: "{{ rocky_home }}/.config/workstation/stow-ignore"
         mode: "0644"
 
     - name: Link workstation configs
       ansible.builtin.command:
         argv: [bin/workstation-stow, --verbose]
-        chdir: "{{ zeroclaw_home }}/.local/share/workstation"
-      register: zeroclaw_stow
-      changed_when: "'LINK' in zeroclaw_stow.stderr"
+        chdir: "{{ rocky_home }}/.local/share/workstation"
+      register: rocky_stow
+      changed_when: "'LINK' in rocky_stow.stderr"
 
     - name: Render the workstation theme
       ansible.builtin.command:
         cmd: bin/workstation-theme
-        chdir: "{{ zeroclaw_home }}/.local/share/workstation"
-        creates: "{{ zeroclaw_home }}/.config/workstation/theme"
+        chdir: "{{ rocky_home }}/.local/share/workstation"
+        creates: "{{ rocky_home }}/.config/workstation/theme"
       environment:
-        XDG_RUNTIME_DIR: /run/user/{{ zeroclaw_uid }}
+        XDG_RUNTIME_DIR: /run/user/{{ rocky_uid }}
 
     # Idempotent: each skips what is already there.
     - name: Run workstation's headless install scripts
       ansible.builtin.command:
         cmd: ./{{ item }}
-        chdir: "{{ zeroclaw_home }}/.local/share/workstation/install"
+        chdir: "{{ rocky_home }}/.local/share/workstation/install"
       loop: [oh-my-zsh.sh, nvim.sh, bash.sh]
       changed_when: false
 
@@ -281,7 +288,7 @@
     - name: Clone agents
       ansible.builtin.git:
         repo: git@github.com:Rutger505/agents.git
-        dest: "{{ zeroclaw_home }}/.agents"
+        dest: "{{ rocky_home }}/.agents"
         version: main
         accept_newhostkey: true
         update: false
@@ -289,11 +296,11 @@
     # Idempotent: links and enables the user timers, links the instructions
     # and skills. Prints only "install: done" when nothing changed.
     - name: Run the agents install script
-      ansible.builtin.command: "{{ zeroclaw_home }}/.agents/bin/install"
-      register: zeroclaw_agents_install
-      changed_when: "zeroclaw_agents_install.stdout_lines != ['install: done']"
+      ansible.builtin.command: "{{ rocky_home }}/.agents/bin/install"
+      register: rocky_agents_install
+      changed_when: "rocky_agents_install.stdout_lines != ['install: done']"
       environment:
-        XDG_RUNTIME_DIR: /run/user/{{ zeroclaw_uid }}
+        XDG_RUNTIME_DIR: /run/user/{{ rocky_uid }}
 
     # Push local workstation commits and fast-forward on every push.
     - name: Enable the workstation update units
@@ -308,5 +315,5 @@
         - workstation-update-self.path
         - workstation-update-listen.service
       environment:
-        XDG_RUNTIME_DIR: /run/user/{{ zeroclaw_uid }}
+        XDG_RUNTIME_DIR: /run/user/{{ rocky_uid }}
       ignore_errors: "{{ ansible_check_mode }}"
