@@ -58,3 +58,6 @@ seaweedfs_fastify_logs_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_
 seaweedfs_fastify_logs_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_FASTIFY_LOGS_SECRET_KEY') }}"
 seaweedfs_fastui_logs_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_FASTUI_LOGS_ACCESS_KEY') }}"
 seaweedfs_fastui_logs_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_FASTUI_LOGS_SECRET_KEY') }}"
+# Upload key for the clips bucket, on the PCs that share clips (workstation-clip-share). Can also overwrite and delete clips.
+seaweedfs_clips_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_CLIPS_ACCESS_KEY') }}"
+seaweedfs_clips_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_CLIPS_SECRET_KEY') }}"
