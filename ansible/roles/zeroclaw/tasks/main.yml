@@ -7,7 +7,7 @@
     quiet: true
   no_log: true
 
-# chaotic-aur ships yay and most AUR packages prebuilt. dev-env's install.sh
+# chaotic-aur ships yay and most AUR packages prebuilt. workstation's install.sh
 # adds it the same way and skips it when present.
 - name: Check for chaotic-aur
   ansible.builtin.command: grep -q '^\[chaotic-aur\]' /etc/pacman.conf
@@ -173,6 +173,20 @@
     state: started
   ignore_errors: "{{ ansible_check_mode }}"
 
+# workstation's zsh config lives in ~/.config/zsh (its install/zsh.arch.sh).
+- name: Point zsh at ~/.config/zsh
+  ansible.builtin.lineinfile:
+    path: /etc/zsh/zshenv
+    line: export ZDOTDIR="$HOME/.config/zsh"
+    create: true
+    mode: "0644"
+
+- name: Make zsh the login shell
+  ansible.builtin.user:
+    name: "{{ zeroclaw_user }}"
+    shell: /usr/bin/zsh
+  ignore_errors: "{{ ansible_check_mode }}"
+
 # Everything in the user's home as the user itself, so ownership is right.
 - name: Set up the user's home
   become: false
@@ -212,40 +226,55 @@
         mode: "0600"
       no_log: true
 
-    # Not installed: dev-env's install.sh asks for its optional groups interactively.
-    - name: Clone dev-env
+    # Headless: links, theme and shell plugins only. Its install.sh sets up
+    # the desktop (firewall, networkd, boot, autologin) and must not run here.
+    # Its update units keep it on origin/main.
+    - name: Clone workstation
       ansible.builtin.git:
-        repo: git@github.com:Rutger505/dev-env.git
-        dest: "{{ zeroclaw_home }}/.local/share/dev-env"
+        repo: git@github.com:Rutger505/workstation.git
+        dest: "{{ zeroclaw_home }}/.local/share/workstation"
         version: main
         accept_newhostkey: true
         update: false
 
-    # dev-env's link step only (its install.sh is interactive). Real
-    # directories first, else stow folds them into links to the repo and apps
-    # write into it.
-    - name: Create directories dev-env links into
+    # Real directories first, else stow folds them into links to the repo and
+    # apps write into it.
+    - name: Create directories workstation links into
       ansible.builtin.file:
         path: "{{ zeroclaw_home }}/{{ item }}"
         state: directory
         mode: "0700"
-      loop: [.ssh, .claude, .local/bin, .config/systemd/user, .config/dev-env]
+      loop: [.ssh, .claude, .local/bin, .config/systemd/user, .config/workstation]
 
-    # Read by dev-env-stow too, so its every-minute restow skips them as well.
-    - name: Keep ~/.agents' paths out of dev-env's stow
+    # Read by workstation-stow, so its restow on every update skips them too.
+    - name: Keep ~/.agents' paths out of workstation's stow
       ansible.builtin.copy:
-        content: "{{ zeroclaw_dev_env_stow_ignore | join('\n') }}\n"
-        dest: "{{ zeroclaw_home }}/.config/dev-env/stow-ignore"
+        content: "{{ zeroclaw_workstation_stow_ignore | join('\n') }}\n"
+        dest: "{{ zeroclaw_home }}/.config/workstation/stow-ignore"
         mode: "0644"
 
-    - name: Link dev-env configs
+    - name: Link workstation configs
       ansible.builtin.command:
-        argv: "{{ ['stow', '--verbose', '--target=' ~ zeroclaw_home]
-          + zeroclaw_dev_env_stow_ignore | map('regex_replace', '^', '--ignore=') | list
-          + ['.'] }}"
-        chdir: "{{ zeroclaw_home }}/.local/share/dev-env"
+        argv: [bin/workstation-stow, --verbose]
+        chdir: "{{ zeroclaw_home }}/.local/share/workstation"
       register: zeroclaw_stow
       changed_when: "'LINK' in zeroclaw_stow.stderr"
+
+    - name: Render the workstation theme
+      ansible.builtin.command:
+        cmd: bin/workstation-theme
+        chdir: "{{ zeroclaw_home }}/.local/share/workstation"
+        creates: "{{ zeroclaw_home }}/.config/workstation/theme"
+      environment:
+        XDG_RUNTIME_DIR: /run/user/{{ zeroclaw_uid }}
+
+    # Idempotent: each skips what is already there.
+    - name: Run workstation's headless install scripts
+      ansible.builtin.command:
+        cmd: ./{{ item }}
+        chdir: "{{ zeroclaw_home }}/.local/share/workstation/install"
+      loop: [oh-my-zsh.sh, nvim.sh, bash.sh]
+      changed_when: false
 
     # Instructions, skills and timers of Claude Code and Codex. Cloned once:
     # its agents-sync timer fast-forwards it every minute.
@@ -266,14 +295,18 @@
       environment:
         XDG_RUNTIME_DIR: /run/user/{{ zeroclaw_uid }}
 
-    # Pushes local dev-env commits and fast-forwards every minute.
-    - name: Enable the dev-env update timer
+    # Push local workstation commits and fast-forward on every push.
+    - name: Enable the workstation update units
       ansible.builtin.systemd_service:
-        name: dev-env-update-self.timer
+        name: "{{ item }}"
         scope: user
         enabled: true
         state: started
         daemon_reload: true
+      loop:
+        - workstation-update-self.timer
+        - workstation-update-self.path
+        - workstation-update-listen.service
       environment:
         XDG_RUNTIME_DIR: /run/user/{{ zeroclaw_uid }}
       ignore_errors: "{{ ansible_check_mode }}"
