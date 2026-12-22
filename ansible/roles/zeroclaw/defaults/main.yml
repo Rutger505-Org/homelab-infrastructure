@@ -8,25 +8,26 @@ zeroclaw_timezone: Europe/Amsterdam
 # T3 Code (pingdotgg/t3code), installed by hand on the VM: `t3 service install`,
 # port in ~/.t3/service.env. Caddy's t3-code route points here.
 zeroclaw_t3_code_port: 3773
-# Paths dev-env must not stow (regexes, ~/.config/dev-env/stow-ignore):
+# Paths workstation must not stow (regexes, ~/.config/workstation/stow-ignore):
 # ~/.agents' bin/apply links ~/.claude/CLAUDE.md to its AGENTS.md. t3-thread is
-# dev-env's laptop skill for reaching this VM's T3 threads over SSH; agents here
-# have T3's own tools.
-zeroclaw_dev_env_stow_ignore:
+# workstation's laptop skill for reaching this VM's T3 threads over SSH; agents
+# here have T3's own tools.
+zeroclaw_workstation_stow_ignore:
   - ^\.claude/CLAUDE\.md
   - ^\.claude/skills/t3-thread
-# GitHub key of the VM (zeroclaw-vm-managed on Rutger505): agents, dev-env and
+# GitHub key of the VM (zeroclaw-vm-managed on Rutger505): agents, workstation and
 # the project repos.
 zeroclaw_ssh_private_key: "{{ lookup('ansible.builtin.env', 'ZEROCLAW_SSH_PRIVATE_KEY') }}"
 # Read-only client certificate. Secret name from the old OpenClaw VM.
 zeroclaw_readonly_kubeconfig: "{{ lookup('ansible.builtin.env', 'OPENCLAW_READONLY_KUBECONFIG') }}"
-# The agent's tools on top of dev-env's packages.lst (dev-env's install.sh
-# runs by hand, see the README). Desktop apps and image/boot packages left out.
+# The agent's tools plus the CLI tools workstation's shell configs use; its
+# install.sh is desktop-only and never runs here.
 zeroclaw_packages:
   - actionlint
   - ansible-core
   - ansible-lint
   - base-devel
+  - bat
   - bind
   - bun
   - chromium
@@ -34,8 +35,11 @@ zeroclaw_packages:
   - curl
   - docker
   - docker-compose
+  - eza
+  - fd
   - gdu
   - git
+  - git-delta
   - github-cli
   - gitleaks
   - go-yq
@@ -59,9 +63,12 @@ zeroclaw_packages:
   - opentofu
   - perl
   - python
+  - ripgrep
   - rsync
   - rustup
+  - sccache
   - spotify-player
+  - starship
   - stow
   - tcpdump
   - tmux
@@ -70,7 +77,9 @@ zeroclaw_packages:
   - xorg-server-xvfb
   - yt-dlp
   - zip
-# AUR, through yay from the chaotic-aur repository (dev-env uses the same).
+  - zoxide
+  - zsh
+# AUR, through yay from the chaotic-aur repository (workstation uses the same).
 zeroclaw_aur_packages:
   - gogcli-bin
 
