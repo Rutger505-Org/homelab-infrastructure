@@ -1,11 +1,9 @@
 - name: Check secrets
   ansible.builtin.assert:
     that:
-      - zeroclaw_env | length > 0
-      - zeroclaw_secret_key | length > 0
       - zeroclaw_ssh_private_key | length > 0
       - zeroclaw_readonly_kubeconfig | length > 0
-    fail_msg: Set ZEROCLAW_ENV, ZEROCLAW_SECRET_KEY, ZEROCLAW_SSH_PRIVATE_KEY and OPENCLAW_READONLY_KUBECONFIG.
+    fail_msg: Set ZEROCLAW_SSH_PRIVATE_KEY and OPENCLAW_READONLY_KUBECONFIG.
     quiet: true
   no_log: true
 
@@ -69,9 +67,7 @@
   ansible.builtin.reboot:
   when: not zeroclaw_kernel_modules.stat.exists
 
-# The gateway listens on all addresses so Caddy can reach it, and trusts its
-# X-Forwarded-For. Only the reverse proxy may connect, so nobody else can
-# forge that header.
+# T3 Code listens on all addresses; only the reverse proxy may connect.
 - name: Write firewall rules
   ansible.builtin.template:
     src: nftables.conf.j2
@@ -83,6 +79,14 @@
   ansible.builtin.systemd_service:
     name: nftables
     enabled: true
+
+# What timedatectl set-timezone writes.
+- name: Set the timezone
+  ansible.builtin.file:
+    src: ../usr/share/zoneinfo/{{ zeroclaw_timezone }}
+    dest: /etc/localtime
+    state: link
+    force: true
 
 # /tmp on disk instead of a tmpfs of half the RAM, so builds and logs there
 # don't eat memory. Masking doesn't unmount the running tmpfs: takes effect on
@@ -138,7 +142,6 @@
     path: /etc/fstab
     line: /swap/swapfile none swap defaults 0 0
 
-# The daemon runs as the login user from cloud-init.
 - name: Read the login user's home
   ansible.builtin.getent:
     database: passwd
@@ -218,77 +221,6 @@
         accept_newhostkey: true
         update: false
 
-    - name: Create ZeroClaw directory
-      ansible.builtin.file:
-        path: "{{ zeroclaw_home }}/.zeroclaw"
-        state: directory
-        mode: "0755"
-
-    - name: Write ZeroClaw secrets
-      ansible.builtin.copy:
-        dest: "{{ zeroclaw_home }}/.zeroclaw/{{ item.name }}"
-        content: "{{ item.content | trim }}\n"
-        mode: "0600"
-        force: false
-      loop:
-        - { name: .env, content: "{{ zeroclaw_env }}" }
-        - { name: .secret_key, content: "{{ zeroclaw_secret_key }}" }
-      loop_control:
-        label: "{{ item.name }}"
-      no_log: true
-
-    - name: Check for the config checkout
-      ansible.builtin.stat:
-        path: "{{ zeroclaw_home }}/.zeroclaw/.git"
-      register: zeroclaw_config_git
-
-    # Steps from the zeroclaw-config README: install.sh turns ~/.zeroclaw into
-    # the checkout and enables the sync and worktree-cleanup timers. Before the
-    # daemon's first start, so it never writes a default config.
-    - name: Set up the config repo
-      when: not zeroclaw_config_git.stat.exists
-      environment:
-        XDG_RUNTIME_DIR: /run/user/{{ zeroclaw_uid }}
-      block:
-        - name: Clone zeroclaw-config
-          ansible.builtin.git:
-            repo: git@github.com:Rutger505/zeroclaw-config.git
-            dest: "/tmp/zeroclaw-config"
-            version: main
-            accept_newhostkey: true
-
-        - name: Run the config install script
-          ansible.builtin.command: "/tmp/zeroclaw-config/sync/install.sh"
-          changed_when: true
-
-        - name: Remove the temporary clone
-          ansible.builtin.file:
-            path: "/tmp/zeroclaw-config"
-            state: absent
-
-    # The config repo's install.sh only runs on the first deploy, which
-    # predates worktree-cleanup.
-    - name: Enable worktree cleanup
-      ansible.builtin.command: "{{ zeroclaw_home }}/.zeroclaw/worktree-cleanup/install.sh"
-      args:
-        creates: "{{ zeroclaw_home }}/.config/systemd/user/timers.target.wants/worktree-cleanup.timer"
-      environment:
-        XDG_RUNTIME_DIR: /run/user/{{ zeroclaw_uid }}
-
-    # Same for the build queue (buildq/emu links + 5-minute reaper timer).
-    - name: Enable the build queue
-      ansible.builtin.command: "{{ zeroclaw_home }}/.zeroclaw/buildq/install.sh"
-      args:
-        creates: "{{ zeroclaw_home }}/.config/systemd/user/timers.target.wants/buildq-reap.timer"
-      environment:
-        XDG_RUNTIME_DIR: /run/user/{{ zeroclaw_uid }}
-
-    # Links the Next.js site helpers (site-check, site-browse, ...).
-    - name: Link the site tools
-      ansible.builtin.command: "{{ zeroclaw_home }}/.zeroclaw/site-tools/install.sh"
-      args:
-        creates: "{{ zeroclaw_home }}/.local/bin/site-check"
-
     # dev-env's link step only (its install.sh is interactive). Real
     # directories first, else stow folds them into links to the repo and apps
     # write into it.
@@ -300,7 +232,7 @@
       loop: [.ssh, .claude, .local/bin, .config/systemd/user, .config/dev-env]
 
     # Read by dev-env-stow too, so its every-minute restow skips them as well.
-    - name: Keep agent-instructions' paths out of dev-env's stow
+    - name: Keep ~/.agents' paths out of dev-env's stow
       ansible.builtin.copy:
         content: "{{ zeroclaw_dev_env_stow_ignore | join('\n') }}\n"
         dest: "{{ zeroclaw_home }}/.config/dev-env/stow-ignore"
@@ -315,11 +247,24 @@
       register: zeroclaw_stow
       changed_when: "'LINK' in zeroclaw_stow.stderr"
 
-    # zeroclaw-sync reruns it every minute; here so a fresh VM has it at once.
-    - name: Give Claude Code and Codex Rocky's instructions and skills
-      ansible.builtin.command: "{{ zeroclaw_home }}/.zeroclaw/agent-instructions/apply"
-      register: zeroclaw_agent_instructions
-      changed_when: zeroclaw_agent_instructions.stdout | length > 0
+    # Instructions, skills and timers of Claude Code and Codex. Cloned once:
+    # its agents-sync timer fast-forwards it every minute.
+    - name: Clone agents
+      ansible.builtin.git:
+        repo: git@github.com:Rutger505/agents.git
+        dest: "{{ zeroclaw_home }}/.agents"
+        version: main
+        accept_newhostkey: true
+        update: false
+
+    # Idempotent: links and enables the user timers, links the instructions
+    # and skills. Prints only "install: done" when nothing changed.
+    - name: Run the agents install script
+      ansible.builtin.command: "{{ zeroclaw_home }}/.agents/bin/install"
+      register: zeroclaw_agents_install
+      changed_when: "zeroclaw_agents_install.stdout_lines != ['install: done']"
+      environment:
+        XDG_RUNTIME_DIR: /run/user/{{ zeroclaw_uid }}
 
     # Pushes local dev-env commits and fast-forwards every minute.
     - name: Enable the dev-env update timer
@@ -332,54 +277,3 @@
       environment:
         XDG_RUNTIME_DIR: /run/user/{{ zeroclaw_uid }}
       ignore_errors: "{{ ansible_check_mode }}"
-
-- name: Install someclaw
-  ansible.builtin.import_tasks: someclaw.yml
-
-- name: Create install directory
-  ansible.builtin.file:
-    path: /opt/zeroclaw/{{ zeroclaw_version }}
-    state: directory
-    mode: "0755"
-
-- name: Download ZeroClaw
-  ansible.builtin.get_url:
-    url: "{{ zeroclaw_download_url }}"
-    dest: /opt/zeroclaw/zeroclaw-{{ zeroclaw_version }}.tar.gz
-    checksum: sha256:{{ zeroclaw_sha256 }}
-    mode: "0644"
-
-# One directory per version, so bumping zeroclaw_version switches binary and
-# dashboard together.
-- name: Unpack ZeroClaw
-  ansible.builtin.unarchive:
-    src: /opt/zeroclaw/zeroclaw-{{ zeroclaw_version }}.tar.gz
-    dest: /opt/zeroclaw/{{ zeroclaw_version }}
-    remote_src: true
-    creates: /opt/zeroclaw/{{ zeroclaw_version }}/zeroclaw
-  # Check mode doesn't create the new version's directory.
-  ignore_errors: "{{ ansible_check_mode }}"
-
-# For the CLI only; the service runs the versioned binary, whose web/dist
-# sits next to it.
-- name: Link zeroclaw binary
-  ansible.builtin.file:
-    src: /opt/zeroclaw/{{ zeroclaw_version }}/zeroclaw
-    dest: /usr/local/bin/zeroclaw
-    state: link
-  # Check mode doesn't unpack, so a new version's binary isn't there yet.
-  ignore_errors: "{{ ansible_check_mode }}"
-
-- name: Write systemd unit
-  ansible.builtin.template:
-    src: zeroclaw.service.j2
-    dest: /etc/systemd/system/zeroclaw.service
-    mode: "0644"
-  notify: Restart zeroclaw
-
-- name: Enable zeroclaw
-  ansible.builtin.systemd_service:
-    name: zeroclaw
-    enabled: true
-    state: started
-    daemon_reload: true

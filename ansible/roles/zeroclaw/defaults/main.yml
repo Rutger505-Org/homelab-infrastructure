@@ -1,36 +1,22 @@
-# ZeroClaw, the AI agent (took over from OpenClaw).
-# Release archive: the zeroclaw binary plus the web dashboard in web/dist.
-# Arch's own zeroclaw package lags behind and ships no dashboard.
-# Built by Rutger505/zeroclaw-patches: upstream release + patch queue
-# (someclaw's per-session model picker). Version = its release tag minus v.
-zeroclaw_version: "0.9.0-p20"
-zeroclaw_sha256: b02d87107fa065b669105eeddd0cb4c6a81268183d97daccb361e645a47600f7
-
-zeroclaw_download_url: https://github.com/Rutger505/zeroclaw-patches/releases/download/v{{ zeroclaw_version }}/zeroclaw-x86_64-unknown-linux-gnu.tar.gz
+# Agent VM: Claude Code and Codex in T3 Code threads. Their instructions,
+# skills and timers come from Rutger505/agents in ~/.agents.
 # /swap/swapfile, on top of the 6 GB RAM.
 zeroclaw_swap_mb: 4096
-# Runs the daemon; config, memory and sessions live in its ~/.zeroclaw.
+# The login user from cloud-init; the agents run as this user.
 zeroclaw_user: "{{ ansible_user }}"
-zeroclaw_gateway_port: 42617
-# someclaw (Rutger505/someclaw), the custom web UI next to the official
-# dashboard. Its server.ts default; Caddy's rocky route points here.
-zeroclaw_someclaw_port: 42618
+zeroclaw_timezone: Europe/Amsterdam
 # T3 Code (pingdotgg/t3code), installed by hand on the VM: `t3 service install`,
 # port in ~/.t3/service.env. Caddy's t3-code route points here.
 zeroclaw_t3_code_port: 3773
 # Paths dev-env must not stow (regexes, ~/.config/dev-env/stow-ignore):
-# zeroclaw-config's agent-instructions owns them, giving Claude Code and Codex
-# Rocky's instructions. someclaw is dev-env's laptop skill, named like Rocky's.
+# ~/.agents' bin/apply links ~/.claude/CLAUDE.md to its AGENTS.md. t3-thread is
+# dev-env's laptop skill for reaching this VM's T3 threads over SSH; agents here
+# have T3's own tools.
 zeroclaw_dev_env_stow_ignore:
   - ^\.claude/CLAUDE\.md
-  - ^\.claude/skills/someclaw
-# ~/.zeroclaw/.env and .secret_key. Only written when missing: the sync adds
-# new secrets to .env on the VM, so the copy here goes stale. config.toml's
-# secrets are encrypted with .secret_key, so both must come from the same VM.
-zeroclaw_env: "{{ lookup('ansible.builtin.env', 'ZEROCLAW_ENV') }}"
-zeroclaw_secret_key: "{{ lookup('ansible.builtin.env', 'ZEROCLAW_SECRET_KEY') }}"
-# GitHub key of the VM (zeroclaw-vm-managed on Rutger505): zeroclaw-config,
-# dev-env and the project repos.
+  - ^\.claude/skills/t3-thread
+# GitHub key of the VM (zeroclaw-vm-managed on Rutger505): agents, dev-env and
+# the project repos.
 zeroclaw_ssh_private_key: "{{ lookup('ansible.builtin.env', 'ZEROCLAW_SSH_PRIVATE_KEY') }}"
 # Read-only client certificate. Secret name from the old OpenClaw VM.
 zeroclaw_readonly_kubeconfig: "{{ lookup('ansible.builtin.env', 'OPENCLAW_READONLY_KUBECONFIG') }}"
