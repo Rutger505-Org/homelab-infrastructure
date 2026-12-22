@@ -2,3 +2,10 @@
 - name: Reload nftables
   ansible.builtin.command: nft -f /etc/nftables.conf
   changed_when: true
+
+- name: Restart T3 Code
+  become: false
+  ansible.builtin.command: "{{ rocky_home }}/.local/bin/t3 service restart"
+  changed_when: true
+  environment:
+    XDG_RUNTIME_DIR: /run/user/{{ rocky_uid }}

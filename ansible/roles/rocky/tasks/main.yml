@@ -317,3 +317,63 @@
       environment:
         XDG_RUNTIME_DIR: /run/user/{{ rocky_uid }}
       ignore_errors: "{{ ansible_check_mode }}"
+
+    - name: Create the T3 Code directory
+      ansible.builtin.file:
+        path: "{{ rocky_home }}/.t3"
+        state: directory
+        mode: "0755"
+
+    # Before the install: without a host in here T3 Code binds to localhost.
+    - name: Configure T3 Code
+      ansible.builtin.copy:
+        dest: "{{ rocky_home }}/.t3/service.env"
+        content: |
+          T3CODE_PORT={{ rocky_t3_code_port }}
+          T3CODE_HOST=0.0.0.0
+        mode: "0600"
+      notify: Restart T3 Code
+
+    - name: Read the installed T3 Code version
+      ansible.builtin.command: cat {{ rocky_home }}/.t3/runtime/service-state.json
+      register: rocky_t3_code_state
+      changed_when: false
+      failed_when: rocky_t3_code_state.rc not in [0, 1]
+      check_mode: false
+
+    - name: Install T3 Code
+      when: >-
+        rocky_t3_code_state.rc == 1 or
+        (rocky_t3_code_state.stdout | from_json).activeVersion is version(rocky_t3_code_version, '<', version_type='semver')
+      block:
+        - name: Download the T3 Code installer
+          ansible.builtin.get_url:
+            url: https://raw.githubusercontent.com/pingdotgg/t3code/v{{ rocky_t3_code_version }}/scripts/install.sh
+            dest: "{{ rocky_home }}/.t3/install.sh"
+            mode: "0755"
+            force: true
+          # Check mode on a new VM: ~/.t3 does not exist yet.
+          ignore_errors: "{{ ansible_check_mode }}"
+
+        # Verifies the release's checksum, puts t3 in ~/.local/bin.
+        - name: Install the t3 command
+          ansible.builtin.command: "{{ rocky_home }}/.t3/install.sh"
+          changed_when: true
+          environment:
+            T3CODE_VERSION: "{{ rocky_t3_code_version }}"
+
+        # Writes, enables and (re)starts the t3code user unit.
+        - name: Install the T3 Code service
+          ansible.builtin.command: "{{ rocky_home }}/.local/bin/t3 service install"
+          changed_when: true
+          environment:
+            XDG_RUNTIME_DIR: /run/user/{{ rocky_uid }}
+
+    # The unit's own MemoryLow does nothing until every parent cgroup grants it
+    # too. Drop-ins for those, sshd and the OOM scores, through sudo.
+    - name: Protect T3 Code when agents fill the memory
+      ansible.builtin.command:
+        cmd: "{{ rocky_home }}/.local/bin/t3 service protect --yes"
+        creates: /etc/systemd/system/user.slice.d/90-t3code-protect.conf
+      environment:
+        XDG_RUNTIME_DIR: /run/user/{{ rocky_uid }}
