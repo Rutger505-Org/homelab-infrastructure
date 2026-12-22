@@ -3,8 +3,8 @@
     that:
       - seaweedfs_admin_access_key | length > 0
       - seaweedfs_admin_secret_key | length > 0
-      - seaweedfs_wsconnect_logs_access_key | length > 0
-      - seaweedfs_wsconnect_logs_secret_key | length > 0
+      - seaweedfs_workstation_connect_logs_access_key | length > 0
+      - seaweedfs_workstation_connect_logs_secret_key | length > 0
       - seaweedfs_fastify_logs_access_key | length > 0
       - seaweedfs_fastify_logs_secret_key | length > 0
       - seaweedfs_fastui_logs_access_key | length > 0
@@ -12,7 +12,7 @@
       - seaweedfs_dashboard_password | length > 0
     fail_msg: >-
       Set SEAWEEDFS_ADMIN_ACCESS_KEY, SEAWEEDFS_ADMIN_SECRET_KEY, SEAWEEDFS_DASHBOARD_PASSWORD and
-      SEAWEEDFS_<APP>_LOGS_ACCESS_KEY/SECRET_KEY for WSCONNECT, FASTIFY and FASTUI.
+      SEAWEEDFS_<APP>_LOGS_ACCESS_KEY/SECRET_KEY for WORKSTATION_CONNECT, FASTIFY and FASTUI.
     quiet: true
   no_log: true
 
