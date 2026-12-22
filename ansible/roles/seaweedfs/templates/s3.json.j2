@@ -21,6 +21,11 @@
       "actions": ["Write:fastui-logs"]
     },
     {
+      "name": "clips",
+      "credentials": [{"accessKey": seaweedfs_clips_access_key, "secretKey": seaweedfs_clips_secret_key}],
+      "actions": ["Write:clips"]
+    },
+    {
       "name": "anonymous",
       "actions": seaweedfs_buckets | map('regex_replace', '^', 'Read:') | list
     }
