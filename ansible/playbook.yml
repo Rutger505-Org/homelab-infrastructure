@@ -65,6 +65,13 @@
   roles:
     - journald
 
+- name: Set the timezone
+  hosts: all
+  gather_facts: false
+  become: true
+  roles:
+    - timezone
+
 - name: Install SeaweedFS
   hosts: object_storage
   become: true
