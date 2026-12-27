@@ -40,20 +40,56 @@
           [chaotic-aur]
           Include = /etc/pacman.d/chaotic-mirrorlist
 
-# Arch only supports full upgrades, so installing always upgrades too.
-- name: Install packages
+    # Fetches the new repository's database. Arch only supports that together
+    # with a full upgrade; no agents run on a VM this new.
+    - name: Sync and upgrade the fresh VM
+      ansible.builtin.command: pacman -Syu --noconfirm
+      changed_when: true
+
+# pacman -T prints the packages that are not installed and then exits 127.
+- name: Look for missing packages
   ansible.builtin.command:
-    argv: "{{ ['pacman', '-Syu', '--needed', '--noconfirm', 'nftables', 'yay'] + rocky_packages }}"
-  register: rocky_pacman
-  changed_when: "'there is nothing to do' not in rocky_pacman.stdout"
+    argv: "{{ ['pacman', '-T', 'nftables', 'yay'] + rocky_packages }}"
+  register: rocky_missing
+  changed_when: false
+  failed_when: rocky_missing.rc not in [0, 127]
+  check_mode: false
+
+# Never -y or -u: a deploy must not upgrade the VM under running agents. The
+# weekly vm-health-check (Rutger505/agents) does that, reboot included.
+# Installing from the package database of the last full upgrade is no partial
+# upgrade.
+- name: Install missing packages
+  ansible.builtin.command:
+    argv: "{{ ['pacman', '-S', '--needed', '--noconfirm'] + rocky_missing.stdout_lines }}"
+  when: rocky_missing.stdout_lines | length > 0
+  changed_when: true
+
+- name: Look for missing AUR packages
+  ansible.builtin.command:
+    argv: "{{ ['pacman', '-T'] + rocky_aur_packages }}"
+  register: rocky_missing_aur
+  changed_when: false
+  failed_when: rocky_missing_aur.rc not in [0, 127]
+  check_mode: false
 
 # yay refuses to run as root.
-- name: Install AUR packages
+- name: Install missing AUR packages
   become: false
   ansible.builtin.command:
-    argv: "{{ ['yay', '-S', '--needed', '--noconfirm'] + rocky_aur_packages }}"
-  register: rocky_yay
-  changed_when: "'there is nothing to do' not in rocky_yay.stdout"
+    argv: "{{ ['yay', '-S', '--needed', '--noconfirm'] + rocky_missing_aur.stdout_lines }}"
+  when: rocky_missing_aur.stdout_lines | length > 0
+  changed_when: true
+
+- name: Read the login user's home
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ rocky_user }}"
+
+- name: Set paths
+  ansible.builtin.set_fact:
+    rocky_home: "{{ ansible_facts.getent_passwd[rocky_user][4] }}"
+    rocky_uid: "{{ ansible_facts.getent_passwd[rocky_user][1] }}"
 
 # An upgraded kernel package removes the running kernel's modules, so nft
 # cannot load nf_tables until a reboot. Happens on the first deploy: cloud-init
@@ -63,9 +99,20 @@
     path: /usr/lib/modules/{{ ansible_facts.kernel }}
   register: rocky_kernel_modules
 
+- name: Check for T3 Code
+  ansible.builtin.stat:
+    path: "{{ rocky_home }}/.t3/runtime/service-state.json"
+  register: rocky_t3_code_installed
+
+# Only before T3 Code exists: after that a reboot ends every running agent.
 - name: Reboot into the upgraded kernel
   ansible.builtin.reboot:
-  when: not rocky_kernel_modules.stat.exists
+  when: not rocky_kernel_modules.stat.exists and not rocky_t3_code_installed.stat.exists
+
+- name: Report a pending reboot
+  ansible.builtin.debug:
+    msg: "Kernel {{ ansible_facts.kernel }} was upgraded but still runs. Not rebooting: that ends the running agents."
+  when: not rocky_kernel_modules.stat.exists and rocky_t3_code_installed.stat.exists
 
 # T3 Code listens on all addresses; only the reverse proxy may connect.
 - name: Write firewall rules
@@ -140,16 +187,6 @@
   ansible.builtin.lineinfile:
     path: /etc/fstab
     line: /swap/swapfile none swap defaults 0 0
-
-- name: Read the login user's home
-  ansible.builtin.getent:
-    database: passwd
-    key: "{{ rocky_user }}"
-
-- name: Set paths
-  ansible.builtin.set_fact:
-    rocky_home: "{{ ansible_facts.getent_passwd[rocky_user][4] }}"
-    rocky_uid: "{{ ansible_facts.getent_passwd[rocky_user][1] }}"
 
 - name: Enable lingering
   ansible.builtin.command: loginctl enable-linger {{ rocky_user }}

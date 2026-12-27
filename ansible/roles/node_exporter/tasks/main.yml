@@ -11,7 +11,8 @@
     install_recommends: false
   when: os | default('debian') == 'debian'
 
-# No -y: Arch hosts' own role already synced and upgraded (pacman -Syu).
+# No -y: without a full upgrade that is a partial upgrade, which Arch does not
+# support.
 - name: Install node exporter (Arch)
   ansible.builtin.command:
     argv: [pacman, -S, --needed, --noconfirm, prometheus-node-exporter]
