@@ -35,7 +35,7 @@
 # kernel or page cache of its own on top.
 # - proxmox-lade: VMs memory 17 GB, memory_min 12 GB; containers 0.75 GB
 # - proxmox-prodesk: VMs memory 5.5 GB, memory_min 4 GB; containers 3 GB
-# - proxmox-klaas: no guests yet
+# - proxmox-klaas: VMs memory 6 GB, memory_min 5 GB
 #
 # Redundancy: DNS (adguard) and the Tailscale subnet router run once on
 # each node, so either node can go down without taking the LAN's DNS or the
@@ -97,6 +97,17 @@ all:
           memory: 5120
           memory_min: 4096
           disk_size: 20
+          data_disk_size: 0
+          startup_order: 4
+        k3s-3:
+          ansible_host: 192.168.178.203
+          vm_id: 914
+          proxmox_node: proxmox-klaas
+          # All klaas has.
+          cores: 2
+          memory: 6144
+          memory_min: 5120
+          disk_size: 30
           data_disk_size: 0
           startup_order: 4
     k3s_agent:
