@@ -1,0 +1,3 @@
+# The guests' key list in inventory.yml, so a new laptop is added in one place.
+proxmox_ssh_authorized_keys: >-
+  {{ (lookup('ansible.builtin.file', playbook_dir ~ '/inventory.yml') | from_yaml).all.vars.ssh_authorized_keys }}

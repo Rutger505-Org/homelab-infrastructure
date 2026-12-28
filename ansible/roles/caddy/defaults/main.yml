@@ -28,6 +28,9 @@ caddy_routes:
   proxmox-prodesk:
     upstream: https://192.168.178.199:8006
     insecure_tls: true
+  proxmox-klaas:
+    upstream: https://192.168.178.198:8006
+    insecure_tls: true
   home-assistant:
     upstream: http://192.168.178.215:8123
   # Grafana's own MetalLB address in k3s (grafana_load_balancer_ip in kubernetes-infrastructure).

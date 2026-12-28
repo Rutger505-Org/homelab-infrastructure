@@ -1,0 +1,47 @@
+- name: Refuse a key list that locks CI out
+  ansible.builtin.assert:
+    that: proxmox_ssh_authorized_keys | select('search', ' homelab-ci$') | list | length > 0
+    fail_msg: ssh_authorized_keys in inventory.yml must contain the homelab-ci key
+    quiet: true
+
+# Only adds: in a cluster this file is a symlink into /etc/pve, shared by all
+# nodes, and also holds the nodes' own keys. That is why it runs one node at a
+# time and appends in place (/etc/pve refuses the chmod of Ansible's file modules).
+- name: Add missing authorized keys
+  ansible.builtin.command:
+    argv:
+      - /bin/sh
+      - -c
+      - "{{ lookup('ansible.builtin.file', 'add-authorized-keys.sh') }}"
+      - add-authorized-keys
+      - /root/.ssh/authorized_keys
+      - "{{ 'check' if ansible_check_mode else 'write' }}"
+    stdin: "{{ proxmox_ssh_authorized_keys | join('\n') }}\n"
+  register: proxmox_ssh_keys
+  changed_when: proxmox_ssh_keys.stdout | length > 0
+  check_mode: false
+  throttle: 1
+
+- name: Allow SSH logins with a key only
+  ansible.builtin.copy:
+    src: 00-key-only.conf
+    dest: /etc/ssh/sshd_config.d/00-key-only.conf
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload sshd
+
+- name: Read the effective sshd config
+  ansible.builtin.command: /usr/sbin/sshd -T
+  register: proxmox_ssh_effective
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Check that sshd refuses passwords
+  ansible.builtin.assert:
+    that:
+      - "'passwordauthentication no' in proxmox_ssh_effective.stdout_lines"
+      - "'kbdinteractiveauthentication no' in proxmox_ssh_effective.stdout_lines"
+      - "'permitrootlogin without-password' in proxmox_ssh_effective.stdout_lines"
+    fail_msg: sshd still accepts passwords, does sshd_config include sshd_config.d at the top?
+    quiet: true
+  when: not ansible_check_mode
