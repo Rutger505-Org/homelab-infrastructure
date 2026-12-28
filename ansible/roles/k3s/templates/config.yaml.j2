@@ -12,6 +12,11 @@ write-kubeconfig-mode: "0600"
 # MetalLB hands out LoadBalancer IPs instead.
 disable:
   - servicelb
+{% endif %}
+{% if k3s_role == 'server' and inventory_hostname == k3s_first_server %}
+# Embedded etcd instead of SQLite, so other servers can join. Ignored once
+# etcd data is on disk.
+cluster-init: true
 {% else %}
 server: https://{{ k3s_server_address }}:6443
 {% endif %}
