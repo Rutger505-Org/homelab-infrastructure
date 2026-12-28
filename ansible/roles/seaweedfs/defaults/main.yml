@@ -38,8 +38,6 @@ seaweedfs_private_buckets:
     expire_days: 30
   - name: fastify-logs
     expire_days: 30
-  - name: fastui-logs
-    expire_days: 30
 # Daily lifecycle pass (weed shell, short-lived). Takes ~110 MB unbounded; keep
 # it small next to weed and the dashboard on the VM's memory_min.
 seaweedfs_lifecycle_go_mem_limit: 64MiB
@@ -52,8 +50,6 @@ seaweedfs_workstation_connect_logs_access_key: "{{ lookup('ansible.builtin.env',
 seaweedfs_workstation_connect_logs_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_WORKSTATION_CONNECT_LOGS_SECRET_KEY') }}"
 seaweedfs_fastify_logs_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_FASTIFY_LOGS_ACCESS_KEY') }}"
 seaweedfs_fastify_logs_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_FASTIFY_LOGS_SECRET_KEY') }}"
-seaweedfs_fastui_logs_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_FASTUI_LOGS_ACCESS_KEY') }}"
-seaweedfs_fastui_logs_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_FASTUI_LOGS_SECRET_KEY') }}"
 # Upload key for the clips bucket, on the PCs that share clips (workstation-clip-share). Can also overwrite and delete clips.
 seaweedfs_clips_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_CLIPS_ACCESS_KEY') }}"
 seaweedfs_clips_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_CLIPS_SECRET_KEY') }}"
