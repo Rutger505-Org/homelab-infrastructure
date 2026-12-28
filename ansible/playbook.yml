@@ -80,8 +80,7 @@
     - seaweedfs
     - node_exporter
 
-# Server first, so the agents can join it.
-- name: Install k3s server
+- name: Install k3s servers
   hosts: k3s_server
   become: true
   # One at a time, etcd needs a majority of the servers up.
@@ -90,14 +89,6 @@
     - role: k3s
       vars:
         k3s_role: server
-
-- name: Install k3s agents
-  hosts: k3s_agent
-  become: true
-  roles:
-    - role: k3s
-      vars:
-        k3s_role: agent
 
 - name: Install Tailscale subnet router
   hosts: tailscale_router

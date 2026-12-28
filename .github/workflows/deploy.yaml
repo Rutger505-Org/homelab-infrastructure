@@ -178,7 +178,7 @@ jobs:
         run: |
           case "$SERVICE" in
             proxmox) inventory=proxmox-inventory.yml playbook=proxmox.yml limit=proxmox ;;
-            k3s) inventory=inventory.yml playbook=playbook.yml limit=k3s_server:k3s_agent ;;
+            k3s) inventory=inventory.yml playbook=playbook.yml limit=k3s_server ;;
             *) inventory=inventory.yml playbook=playbook.yml limit=$SERVICE ;;
           esac
 

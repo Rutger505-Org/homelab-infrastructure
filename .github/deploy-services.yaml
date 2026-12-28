@@ -1,6 +1,6 @@
 # What each change deploys, read by dorny/paths-filter in workflows/deploy.yaml.
 # One key per inventory group in ansible/inventory.yml, except:
-# - k3s covers k3s_server and k3s_agent
+# - k3s covers k3s_server
 # - proxmox runs proxmox.yml on the nodes (proxmox-inventory.yml)
 # A change matching `shared` deploys every VM service.
 shared: &shared
