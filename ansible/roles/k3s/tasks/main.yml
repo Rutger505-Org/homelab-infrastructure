@@ -166,6 +166,8 @@
     name: "{{ k3s_service }}"
     enabled: true
     state: started
+  # Check mode skips the install, so a new service does not exist yet.
+  when: k3s_unit.stat.exists or not ansible_check_mode
 
 - name: Restart now if the config changed
   ansible.builtin.meta: flush_handlers
