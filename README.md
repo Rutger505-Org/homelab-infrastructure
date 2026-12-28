@@ -1,13 +1,13 @@
 # homelab-infrastructure
 
-Two Proxmox nodes running Debian VMs (rocky: Arch) and LXC containers, all as code. This README only covers what the code can't tell you; for everything else read the files below.
+Three Proxmox nodes running Debian VMs (rocky: Arch) and LXC containers, all as code. This README only covers what the code can't tell you; for everything else read the files below.
 
 ## Where things live
 
 - `ansible/inventory.yml`: every VM and container (address, id, node, size) and the LAN/IPv6 address plan. Source of truth for OpenTofu and Ansible.
 - `proxmox/` (OpenTofu): creates the VMs from cloud images and the containers from the Debian template. cloud-init only sets the login user, SSH keys and guest agent; a container only gets root's SSH keys.
 - `ansible/playbook.yml`, `ansible/roles/<role>/`: configures each guest. Versions and settings in the role's `defaults/`.
-- `ansible/proxmox.yml`, `ansible/proxmox-inventory.yml`: the Proxmox nodes themselves (no-nag patch, tag colors, timezone), over root SSH. Separate inventory so OpenTofu never sees the nodes.
+- `ansible/proxmox.yml`, `ansible/proxmox-inventory.yml`: the Proxmox nodes themselves (key-only SSH, no-nag patch, tag colors, timezone), over root SSH. Separate inventory so OpenTofu never sees the nodes.
 - `dns/` (OpenTofu): every Cloudflare record of `rutgerpronk.com` and `rutgerpronk.nl`. Dashboard edits are drift and get reverted.
 - `internal-dns/` (OpenTofu): on both AdGuard instances (`adguard-1`, `adguard-2`), AdGuard rewrites (`homelab.rutgerpronk.com` and `*.homelab.rutgerpronk.com` → reverse proxy), the blocklist against DoH bypass (HaGeZi Encrypted DNS Bypass), and all custom filtering rules (allowlist). Rewrites and lists added in the web UI are left alone; custom rules added there get reverted.
 - `tailscale/` (OpenTofu): the tailnet policy file (`policy.hujson`: grants, SSH, tag owners, route auto-approval, tests) and split DNS for `homelab.rutgerpronk.com` → both AdGuard instances. Admin console edits are drift and get reverted.
@@ -49,6 +49,8 @@ OpenTofu state is in the R2 bucket `homelab-tofu-state` (one key per root), encr
 - rocky VM (agent VM: Claude Code and Codex in T3 Code threads; login user `zeroclaw`): T3 Code runs as the user unit `t3code`, only reachable through Caddy (`t3-code.homelab`). The role installs `rocky_t3_code_version` and never downgrades: update with `t3 update` on the VM, or bump the version here (either restarts it and ends its running agents). A deploy only installs missing packages, it never upgrades or reboots: the weekly `vm-health-check` (Mon 04:00, Rutger505/agents `scheduled/`) does both. Adding a package can therefore fail with a 404 when the mirror already dropped the version in the VM's package database: run that upgrade first, then redeploy. By hand after a rebuild: `claude` and `codex` login, `t3 pair` per device, projects and settings; `~/.t3/userdata` (threads, settings, sessions) is not backed up and lost on a rebuild. Dotfiles come from `Rutger505/workstation` (headless: the role stows it and runs a few install scripts, never its desktop `install.sh`). Instructions, skills and user timers come from `Rutger505/agents` in `~/.agents`: the role clones it once and runs its idempotent `bin/install`; its agents-sync timer keeps it on `origin/main`. `rocky_workstation_stow_ignore` keeps workstation's stow off `~/.claude/CLAUDE.md`, which `bin/install` links to `~/.agents/AGENTS.md`. A bigger `disk_size` only grows the disk: grow the partition and filesystem by hand or reboot (cloud-init growpart). `/tmp` is on disk, not tmpfs (`tmp.mount` masked), and emptied on every boot by tmpfiles; a change to that needs a reboot.
 - Grafana is LAN only: Caddy is its only route in, to its MetalLB address `.231`.
 - Finance is LAN only the same way, on `.234`. It has no authentication, so it must never get an ingress or a public route.
+- New Proxmox node: static address, ext4 (OpenTofu expects `local-lvm`), no guests, same version as the others; join it in the UI (Datacenter → Cluster) before merging it into `proxmox-inventory.yml`, else CI can't log in.
+- Proxmox SSH keys: `ssh_authorized_keys` are only added on the nodes, never removed (the file also holds the cluster's own keys). Revoke a key by hand in `/etc/pve/priv/authorized_keys`.
 - Proxmox no-nag: the run fails when a widget toolkit update breaks the patch. Tag style changes made in the UI get overwritten.
 
 ### k3s CA bundle
@@ -71,7 +73,7 @@ ssh debian@192.168.178.201 'base64 -w0 k3s-ca.tar.gz && rm k3s-ca.tar.gz' \
   pveum user token add terraform@pve opentofu --privsep 0   # secret: PROXMOX_VE_API_TOKEN=terraform@pve!opentofu=<secret>
   ```
 - Enable `Snippets` and `Import` content on the `local` storage.
-- `ssh-keygen -t ed25519 -f homelab-ci -C homelab-ci`; public key in `/root/.ssh/authorized_keys` on both nodes (OpenTofu uploads snippets over SSH), private key as `HOMELAB_SSH_PRIVATE_KEY`.
+- `ssh-keygen -t ed25519 -f homelab-ci -C homelab-ci`; public key in `/root/.ssh/authorized_keys` on every node (shared by the cluster, so a node that joins gets it) (OpenTofu uploads snippets over SSH), private key as `HOMELAB_SSH_PRIVATE_KEY`.
 - R2 bucket `homelab-tofu-state` with an Object Read & Write token; state passphrase of 16+ characters.
 - Tailscale OAuth clients: CI (`auth_keys` write, `tag:ci-homelab`), router (`auth_keys` write, `tag:homelab`, never expires so a rebuild can rejoin), admin (`policy_file` and `dns` write) → `TAILSCALE_ADMIN_OAUTH_CLIENT_ID`, `TAILSCALE_ADMIN_OAUTH_CLIENT_SECRET`, for `tailscale/`. Tags and access rules are in `tailscale/policy.hujson`.
 - Cloudflare token with `Zone:DNS:Edit`, `Zone:Single Redirect:Edit`, `Zone:Zone:Read` on both zones → `CLOUDFLARE_DNS_API_TOKEN`, for `dns/`.

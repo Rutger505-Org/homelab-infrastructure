@@ -16,3 +16,6 @@ all:
         proxmox-prodesk:
           ansible_host: 192.168.178.199
           proxmox_tag_color: 43A047:FFFFFF
+        proxmox-klaas:
+          ansible_host: 192.168.178.198
+          proxmox_tag_color: EF6C00:FFFFFF

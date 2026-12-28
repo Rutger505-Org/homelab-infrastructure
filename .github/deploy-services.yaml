@@ -51,5 +51,7 @@ proxmox:
   - ansible/ansible.cfg
   - ansible/proxmox.yml
   - ansible/proxmox-inventory.yml
+  # ssh_authorized_keys
+  - ansible/inventory.yml
   - ansible/roles/proxmox_*/**
   - ansible/roles/timezone/**

@@ -24,8 +24,8 @@
 # - unset: the rest, after the ordered guests
 # - lxc_keyctl: true for Docker, lxc_devices for host devices (/dev/net/tun).
 #
-# Node memory: proxmox-lade has 16 GB, proxmox-prodesk 8 GB, and Proxmox
-# itself needs some of that. Every VM has a balloon device: `memory` is the
+# Node memory: proxmox-lade has 16 GB, proxmox-klaas 12 GB, proxmox-prodesk
+# 8 GB, and Proxmox itself needs some of that. Every VM has a balloon device: `memory` is the
 # maximum, `memory_min` what Proxmox leaves the guest when the node runs
 # above 80% RAM. The `memory` sums may go over the node, the `memory_min`
 # sums must fit. k3s nodes keep a high minimum: the kubelet reads the node's
@@ -35,13 +35,14 @@
 # kernel or page cache of its own on top.
 # - proxmox-lade: VMs memory 17 GB, memory_min 12 GB; containers 0.75 GB
 # - proxmox-prodesk: VMs memory 5.5 GB, memory_min 4 GB; containers 3 GB
+# - proxmox-klaas: no guests yet
 #
 # Redundancy: DNS (adguard) and the Tailscale subnet router run once on
 # each node, so either node can go down without taking the LAN's DNS or the
 # tailnet route with it.
 #
 # LAN addresses (192.168.178.x, static, outside the modem's DHCP range):
-# - .199-.200: Proxmox nodes
+# - .198-.200: Proxmox nodes
 # - .201-.229: VMs
 # - .230-.250: MetalLB, Kubernetes LoadBalancer services
 # Changing ansible_host changes the VM's cloud-init network config; the VM
@@ -58,7 +59,8 @@ all:
     ansible_user: debian
     # Exact contents of ~/.ssh/authorized_keys for ansible_user on every host
     # below; keys not listed here are removed on deploy. Also used by
-    # cloud-init for new VMs. Must keep the homelab-ci key, CI logs in with it.
+    # cloud-init for new VMs, and added to root on the Proxmox nodes (role
+    # proxmox_ssh, which never removes keys there). Must keep the homelab-ci key, CI logs in with it.
     ssh_authorized_keys:
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN6UkH6YxTSa4wR6df7ISkaz0UHmmEswG2M3/8AV5ebL rutger@rutger-laptop-omarchy
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICaVEo3BA5BZHtu5shSj/aLYBFT5pxkBMOk69lw/ewWK rutger@rutger-desktop-omarchy

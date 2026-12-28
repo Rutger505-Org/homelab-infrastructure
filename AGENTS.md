@@ -22,7 +22,7 @@ cd <root> && TF_VAR_state_passphrase=dummy-passphrase-16 tofu init -backend=fals
   - `adguard` (DNS server), `caddy` (LAN reverse proxy; `caddy_routes`, `caddy_redirects`), `home_assistant`, `tailscale_router`.
   - `k3s` (`k3s_version`, `k3s_traefik_ip`, Traefik config), `seaweedfs` (`seaweedfs_buckets`, `seaweedfs_private_buckets`, identities in `templates/s3.json.j2`).
   - `rocky`: agent VM (`rocky_packages`, `rocky_aur_packages`, units, timers, secrets).
-  - Shared: `ssh_keys`, `journald`, `swap`, `node_exporter`. Nodes: `proxmox_no_nag`, `proxmox_tag_colors`.
+  - Shared: `ssh_keys`, `journald`, `swap`, `node_exporter`. Nodes: `proxmox_ssh` (key-only SSH, adds the inventory's keys), `proxmox_no_nag`, `proxmox_tag_colors`.
 - `proxmox/`: `main.tf` (images, `module.vm`/`module.lxc` over the inventory, `local.nameservers`, `moved` blocks), `modules/vm`, `modules/lxc`.
 - `dns/`: Cloudflare, one file per zone (`rutgerpronk-com.tf`, `rutgerpronk-nl.tf`).
 - `internal-dns/`: `modules/adguard` (wildcard rewrite, blocklist, custom rules) applied to both AdGuards from `main.tf`.
@@ -46,7 +46,7 @@ cd <root> && TF_VAR_state_passphrase=dummy-passphrase-16 tofu init -backend=fals
 - **New secret**: `gh secret set` → `env` in `deploy.yaml` → role default → add an assert/check when empty must fail.
 - **Version bump** (k3s, AdGuard Home, …): variable in the role's `defaults/main.yml`; k3s: read the blast radius first.
 - **Public DNS record**: `dns/<zone>.tf`. **Tailnet access**: `policy.hujson` + a test in the same file.
-- **SSH key**: `ssh_authorized_keys` in the inventory; unlisted keys are removed on deploy, keep `homelab-ci`.
+- **SSH key**: `ssh_authorized_keys` in the inventory; unlisted keys are removed on deploy (Proxmox nodes: only added, revoke by hand), keep `homelab-ci`.
 - **Rename a guest/module**: `moved` block in the same PR, else tofu wants to replace the guest.
 - **VM metrics in Grafana**: role `node_exporter` in the play + its path in `deploy-services.yaml` + firewall for the k3s nodes, then the target in job `node-vms` in kubernetes-infrastructure `7-monitoring/main.tf`.
 
