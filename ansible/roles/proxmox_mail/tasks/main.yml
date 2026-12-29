@@ -27,19 +27,18 @@
     - Send a test mail
 
 - name: Read the Postfix settings
-  ansible.builtin.command: postconf -h {{ proxmox_mail_postfix_settings.keys() | join(' ') }}
+  ansible.builtin.command: postconf {{ proxmox_mail_postfix_settings.keys() | join(' ') }}
   register: proxmox_mail_postfix_current
   changed_when: false
   check_mode: false
 
 - name: Relay mail through the SMTP account
   ansible.builtin.command:
-    argv: [postconf, -e, "{{ item.0.key }}={{ item.0.value }}"]
-  loop: "{{ proxmox_mail_postfix_settings | dict2items | zip(proxmox_mail_postfix_current.stdout.split('\n')) }}"
+    argv: [postconf, -e, "{{ item.key }}={{ item.value }}"]
+  loop: "{{ proxmox_mail_postfix_settings | dict2items }}"
   loop_control:
-    # Not the old value: CI logs are public.
-    label: "{{ item.0.key }}={{ item.0.value }}"
-  when: item.0.value != item.1
+    label: "{{ item.key }}={{ item.value }}"
+  when: (item.key ~ ' = ' ~ item.value) not in proxmox_mail_postfix_current.stdout_lines
   changed_when: true
   notify:
     - Reload postfix
