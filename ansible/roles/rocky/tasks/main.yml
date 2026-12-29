@@ -305,11 +305,16 @@
         XDG_RUNTIME_DIR: /run/user/{{ rocky_uid }}
 
     # Idempotent: each skips what is already there.
-    - name: Run workstation's headless install scripts
+    - name: Run workstation's headless install steps
       ansible.builtin.command:
-        cmd: ./{{ item }}
+        argv:
+          - bun
+          - --no-env-file
+          - --config=/dev/null
+          - -e
+          - await (await import('./steps/{{ item }}.ts')).default()
         chdir: "{{ rocky_home }}/.local/share/workstation/install"
-      loop: [oh-my-zsh.sh, nvim.sh, bash.sh]
+      loop: [oh-my-zsh, nvim, bash]
       changed_when: false
 
     # Instructions, skills and timers of Claude Code and Codex. Cloned once:
