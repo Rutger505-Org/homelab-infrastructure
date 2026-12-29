@@ -1,0 +1,73 @@
+# A curl config keeps the key out of the process list.
+- name: Write the backup credentials
+  ansible.builtin.template:
+    src: backup.curlrc.j2
+    dest: /etc/postgresql-common/backup.curlrc
+    owner: root
+    group: postgres
+    mode: "0640"
+  no_log: true
+
+- name: Write the backup script
+  ansible.builtin.template:
+    src: postgres-backup.sh.j2
+    dest: /usr/local/bin/postgres-backup
+    mode: "0755"
+
+- name: Write the backup units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    mode: "0644"
+  loop:
+    - postgres-backup.service
+    - postgres-backup.timer
+  register: postgres_backup_units
+
+- name: Enable the backup timer
+  ansible.builtin.systemd_service:
+    name: postgres-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not (ansible_check_mode and postgres_backup_units is changed)
+
+# Proves on the first deploy that backups work. Retries because the SeaweedFS
+# job, which creates the bucket and its key, runs at the same time as this one.
+- name: Make the first backup  # noqa: command-instead-of-module
+  ansible.builtin.command:
+    cmd: systemctl start postgres-backup.service
+    creates: /var/lib/postgres-backup/backup.prom
+  register: postgres_first_backup
+  retries: 20
+  delay: 15
+  until: postgres_first_backup is succeeded
+
+- name: Install node exporter
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    install_recommends: false
+
+# Not the default collectors: in a container most of them report the Proxmox
+# node (memory, pressure, load) as if it were this guest.
+- name: Limit the metrics to PostgreSQL, its disk and its backups
+  ansible.builtin.copy:
+    dest: /etc/default/prometheus-node-exporter
+    content: |
+      ARGS="{{ postgres_exporter_args | join(' ') }}"
+    mode: "0644"
+  vars:
+    postgres_exporter_args:
+      - --collector.disable-defaults
+      - --collector.filesystem
+      - --collector.systemd
+      - --collector.systemd.unit-include=postgresql@.+
+      - --collector.textfile
+      - --collector.textfile.directory=/var/lib/postgres-backup
+  notify: Restart node exporter
+
+- name: Start node exporter
+  ansible.builtin.systemd_service:
+    name: prometheus-node-exporter
+    enabled: true
+    state: started

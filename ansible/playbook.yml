@@ -80,6 +80,12 @@
     - seaweedfs
     - node_exporter
 
+- name: Install PostgreSQL
+  hosts: postgres_server
+  become: true
+  roles:
+    - postgres
+
 - name: Install k3s servers
   hosts: k3s_server
   become: true

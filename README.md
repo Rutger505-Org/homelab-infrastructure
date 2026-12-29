@@ -40,7 +40,17 @@ OpenTofu state is in the R2 bucket `homelab-tofu-state` (one key per root), encr
 
 ## Manual and not automated
 
-- **No backups** (no vzdump/PBS). k3s PVCs live on the root disk and are lost on rebuild.
+- **No backups** (no vzdump/PBS), except PostgreSQL. k3s PVCs live on the root disk and are lost on rebuild.
+- PostgreSQL (`postgres`, lade): one server without a replica, so apps using it are down while lade is. Every night at 04:00 the roles and each database are dumped to the SeaweedFS bucket `postgres-backups` (prodesk), kept 30 days: at worst a day of changes is lost, and everything when both nodes are. By hand: `systemctl start postgres-backup`, log in `journalctl -u postgres-backup`. Restore into a new database, check it, then swap names; needs the SeaweedFS admin key, the container's own key can only write:
+  ```bash
+  weed shell <<< 'fs.ls /buckets/postgres-backups/databases/<app>'   # on seaweedfs: pick a dump
+  # on postgres
+  curl -f --aws-sigv4 aws:amz:us-east-1:s3 -u "$SEAWEEDFS_ADMIN_ACCESS_KEY:$SEAWEEDFS_ADMIN_SECRET_KEY" \
+    -o /tmp/app.dump http://192.168.178.214:8333/postgres-backups/databases/<app>/<time>.dump
+  chmod 644 /tmp/app.dump
+  runuser -u postgres -- createdb -O <app> <app>-restored
+  runuser -u postgres -- pg_restore --exit-on-error -d <app>-restored /tmp/app.dump
+  ```
 - A container that took over a VM's address has new SSH host keys: `ssh-keygen -R <address>` locally.
 - cloud-init only runs on first boot; changes reach new VMs only (SSH keys excepted).
 - AdGuard Home: two instances, `adguard-1` (prodesk) and `adguard-2` (lade): DNS for the guests (`local.nameservers`) and the machines set to use both by hand (PC, laptop); no network-wide blocking. The modem does DHCP and DNS for the rest of the LAN, so those devices resolve `*.homelab.rutgerpronk.com` to the public IP. The config is seeded once, then owned by each web UI. Web UI settings are not synced between them: change both, or put it in `internal-dns/`. Changing the password secret does not change a running instance.
