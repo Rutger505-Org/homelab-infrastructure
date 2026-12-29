@@ -6,10 +6,16 @@ postgres_data_dir: /var/lib/postgresql
 postgres_shared_buffers: 256MB
 # One entry per app: a database and a role of the same name that owns it. Apps
 # connect from k3s with TLS (sslmode=require) to this container's address.
-# - name: finance
-#   password: "{{ lookup('ansible.builtin.env', 'POSTGRES_FINANCE_PASSWORD') }}"
 # Removing an entry leaves its database and role alone.
-postgres_databases: []
+postgres_databases:
+  - name: finance
+    password: "{{ lookup('ansible.builtin.env', 'POSTGRES_FINANCE_PASSWORD') }}"
+  - name: karaoke-type
+    password: "{{ lookup('ansible.builtin.env', 'POSTGRES_KARAOKE_TYPE_PASSWORD') }}"
+  - name: next-template
+    password: "{{ lookup('ansible.builtin.env', 'POSTGRES_NEXT_TEMPLATE_PASSWORD') }}"
+  - name: relay
+    password: "{{ lookup('ansible.builtin.env', 'POSTGRES_RELAY_PASSWORD') }}"
 # Every night a dump of each database goes to SeaweedFS, which runs on another
 # Proxmox node. seaweedfs_private_buckets sets how long the dumps stay.
 postgres_backup_url: "http://{{ hostvars['seaweedfs'].ansible_host }}:8333/postgres-backups"
