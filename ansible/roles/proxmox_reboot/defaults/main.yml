@@ -1,0 +1,9 @@
+# Guests that run once per node (or need a majority) and the TCP port that
+# shows they are up. The node only reboots when all of them answer.
+proxmox_reboot_check_ports:
+  adguard: 53
+  k3s_server: 6443
+  tailscale_router: 22
+
+proxmox_reboot_guests: >-
+  {{ (lookup('ansible.builtin.file', playbook_dir ~ '/inventory.yml') | from_yaml).all.children }}
