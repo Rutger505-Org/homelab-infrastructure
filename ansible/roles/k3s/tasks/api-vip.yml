@@ -1,0 +1,55 @@
+- name: Look for keepalived
+  ansible.builtin.stat:
+    path: /usr/sbin/keepalived
+  register: k3s_keepalived
+
+- name: Install keepalived
+  ansible.builtin.apt:
+    name:
+      - curl
+      - keepalived
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Write the API check
+  ansible.builtin.template:
+    src: k3s-api-ready.sh.j2
+    dest: /usr/local/bin/k3s-api-ready
+    mode: "0755"
+
+- name: Create the keepalived config directory
+  ansible.builtin.file:
+    path: /etc/keepalived
+    state: directory
+    mode: "0755"
+
+- name: Write keepalived config
+  ansible.builtin.template:
+    src: keepalived.conf.j2
+    dest: /etc/keepalived/keepalived.conf
+    mode: "0644"
+    validate: keepalived --config-test --use-file=%s
+  # Check mode skips the install, so keepalived may not exist yet.
+  when: not ansible_check_mode or k3s_keepalived.stat.exists
+  notify: Reload keepalived
+
+- name: Start keepalived on boot
+  ansible.builtin.systemd_service:
+    name: keepalived
+    enabled: true
+    state: started
+  when: not ansible_check_mode or k3s_keepalived.stat.exists
+
+- name: Reload now if the config changed
+  ansible.builtin.meta: flush_handlers
+
+# On whichever server holds the address, through its certificate: proves both
+# the address and tls-san before the next server is touched.
+- name: Wait until the API answers on the floating address
+  ansible.builtin.command: /usr/local/bin/k3s-api-ready {{ k3s_api_vip }}
+  register: k3s_vip_ready
+  until: k3s_vip_ready.rc == 0
+  retries: 12
+  delay: 5
+  changed_when: false
+  when: not ansible_check_mode

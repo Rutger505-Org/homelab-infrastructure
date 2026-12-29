@@ -1,0 +1,41 @@
+# Managed by Ansible (homelab-infrastructure, role k3s).
+global_defs {
+    enable_script_security
+    script_user root
+}
+
+vrrp_script k3s_api {
+    script "/usr/local/bin/k3s-api-ready"
+    interval 3
+    timeout 3
+    fall 2
+    rise 2
+}
+
+vrrp_instance k3s_api {
+    # All start as BACKUP with nopreempt: a server that comes back does not take
+    # the address from one that works.
+    state BACKUP
+    nopreempt
+    interface {{ ansible_facts.default_ipv4.interface }}
+    virtual_router_id {{ k3s_api_vrid }}
+    priority {{ 150 - groups['k3s_server'].index(inventory_hostname) }}
+    advert_int 1
+
+    # Unicast: the servers know each other, no multicast on the LAN.
+    unicast_src_ip {{ ansible_host }}
+    unicast_peer {
+{% for server in groups['k3s_server'] | difference([inventory_hostname]) %}
+        {{ hostvars[server].ansible_host }}
+{% endfor %}
+    }
+
+    virtual_ipaddress {
+        {{ k3s_api_vip }}/32
+    }
+
+    # Gives the address up while the API here is not ready.
+    track_script {
+        k3s_api
+    }
+}

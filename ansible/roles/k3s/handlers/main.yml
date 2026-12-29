@@ -7,3 +7,8 @@
     - k3s_install is not changed
     # Check mode skips the install, so a new service does not exist yet.
     - k3s_unit.stat.exists or not ansible_check_mode
+
+- name: Reload keepalived
+  ansible.builtin.systemd_service:
+    name: keepalived
+    state: reloaded

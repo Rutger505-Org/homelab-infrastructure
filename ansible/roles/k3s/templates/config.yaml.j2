@@ -9,6 +9,12 @@ kubelet-arg:
   - image-gc-low-threshold=75
 {% if k3s_role == 'server' %}
 write-kubeconfig-mode: "0600"
+# Without it the certificate is not valid for the floating address.
+tls-san:
+  - {{ k3s_api_vip }}
+# The first address on the interface by default. The floating one is there too,
+# and etcd refuses to start with another address than it joined with.
+node-ip: {{ ansible_host }}
 # MetalLB hands out LoadBalancer IPs instead.
 disable:
   - servicelb
