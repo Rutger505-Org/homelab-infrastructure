@@ -29,6 +29,7 @@ OpenTofu state is in the R2 bucket `homelab-tofu-state` (one key per root), encr
 - VM or container: LAN-only services are unprivileged LXC containers (`guest_type: lxc`, see the inventory header), anything reachable from the internet stays a VM. Containers log in as root without sudo, so a role must not rely on `become` switching users. Docker needs `lxc_keyctl: true`, a TUN device `lxc_devices: [/dev/net/tun]`.
 - Both are root@pam only in Proxmox, which an API token never is: OpenTofu mints a root@pam ticket over its root SSH login for calls under `/nodes/` (`root_ticket` in `proxmox/providers.tf`).
 - Move a VM to a container: `guest_type: lxc` and a new `vm_id` on the host. Stop the old VM first if the container takes over its address, and copy data over by hand (tar over SSH, then rerun the deploy).
+- Move a VM or container to another node: `proxmox_node` in the inventory, plus the memory sums in its header. A container is down while its disks are copied; one with `lxc_devices` is untested.
 - Rebuild a VM or container: `prevent_destroy` in `proxmox/modules/{vm,lxc}/main.tf` fails the run; remove it on purpose.
 - Changing `ansible_host`: new cloud-init instance id, so new address and new SSH host keys on next boot.
 - SSH keys: `ssh_authorized_keys` in the inventory is the exact `authorized_keys` on every VM; keep `homelab-ci`. Per host extras: `ssh_extra_authorized_keys`.
@@ -41,7 +42,7 @@ OpenTofu state is in the R2 bucket `homelab-tofu-state` (one key per root), encr
 ## Manual and not automated
 
 - **No backups** (no vzdump/PBS), except PostgreSQL. k3s PVCs live on the root disk and are lost on rebuild.
-- PostgreSQL (`postgres`, lade): one server without a replica, so apps using it are down while lade is. Every night at 04:00 and on every deploy of it the roles and each database are dumped to the SeaweedFS bucket `postgres-backups` (prodesk), kept 30 days: at worst a day of changes is lost, and everything when both nodes are. By hand: `systemctl start postgres-backup`, log in `journalctl -u postgres-backup`. Restore into a new database, check it, then swap names; needs the SeaweedFS admin key, the container's own key can only write:
+- PostgreSQL (`postgres`, klaas): one server without a replica, so apps using it are down while klaas is. Every night at 04:00 and on every deploy of it the roles and each database are dumped to the SeaweedFS bucket `postgres-backups` (prodesk), kept 30 days: at worst a day of changes is lost, and everything when both nodes are. By hand: `systemctl start postgres-backup`, log in `journalctl -u postgres-backup`. Restore into a new database, check it, then swap names; needs the SeaweedFS admin key, the container's own key can only write:
   ```bash
   weed shell <<< 'fs.ls /buckets/postgres-backups/databases/<app>'   # on seaweedfs: pick a dump
   # on postgres
