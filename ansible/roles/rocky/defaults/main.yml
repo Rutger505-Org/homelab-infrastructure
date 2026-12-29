@@ -30,8 +30,10 @@ rocky_packages:
   - base-devel
   - bat
   - bind
+  - bpf
   - bun
   - chromium
+  - clang
   - claude-code
   - curl
   - docker
@@ -82,6 +84,7 @@ rocky_packages:
   - zsh
 # AUR, through yay from the chaotic-aur repository (workstation uses the same).
 rocky_aur_packages:
+  - betterleaks
   - gogcli-bin
 
 # Google's IPv6 allocations, forced to IPv4 by the firewall (see nftables.conf.j2)
