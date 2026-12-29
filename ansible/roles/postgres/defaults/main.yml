@@ -14,8 +14,6 @@ postgres_databases:
     password: "{{ lookup('ansible.builtin.env', 'POSTGRES_KARAOKE_TYPE_PASSWORD') }}"
   - name: next-template
     password: "{{ lookup('ansible.builtin.env', 'POSTGRES_NEXT_TEMPLATE_PASSWORD') }}"
-  - name: relay
-    password: "{{ lookup('ansible.builtin.env', 'POSTGRES_RELAY_PASSWORD') }}"
 # Every night a dump of each database goes to SeaweedFS, which runs on another
 # Proxmox node. seaweedfs_private_buckets sets how long the dumps stay.
 postgres_backup_url: "http://{{ hostvars['seaweedfs'].ansible_host }}:8333/postgres-backups"
