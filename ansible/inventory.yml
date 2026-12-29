@@ -43,7 +43,7 @@
 #
 # LAN addresses (192.168.178.x, static, outside the modem's DHCP range):
 # - .198-.200: Proxmox nodes
-# - .201-.229: VMs
+# - .201-.229: VMs; .204 is the floating Kubernetes API address (role k3s)
 # - .230-.250: MetalLB, Kubernetes LoadBalancer services
 # Changing ansible_host changes the VM's cloud-init network config; the VM
 # picks it up on its next boot.

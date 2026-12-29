@@ -182,3 +182,7 @@
   delay: 5
   changed_when: false
   when: k3s_role == 'server' and not ansible_check_mode
+
+- name: Set up the floating API address
+  ansible.builtin.import_tasks: api-vip.yml
+  when: k3s_role == 'server'

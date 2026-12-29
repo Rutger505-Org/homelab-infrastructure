@@ -28,3 +28,10 @@ k3s_traefik_ip: 192.168.178.230
 k3s_traefik_http3_port: 443
 k3s_manifests_dir: /var/lib/rancher/k3s/server/manifests
 k3s_service: "{{ 'k3s' if k3s_role == 'server' else 'k3s-agent' }}"
+
+# Floating address of the Kubernetes API: keepalived keeps it on a server whose
+# API is ready. Kubeconfigs use it, so they work while any one server is down.
+# Outside the MetalLB pool and the modem's DHCP range, not used by any guest.
+k3s_api_vip: 192.168.178.204
+# Unique per VRRP group on the LAN (1-255).
+k3s_api_vrid: 204

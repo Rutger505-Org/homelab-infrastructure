@@ -1,0 +1,10 @@
+#!/bin/sh
+# Managed by Ansible (homelab-infrastructure, role k3s).
+# Succeeds when the Kubernetes API on the given address (default: this server)
+# is ready, which includes etcd having a majority. keepalived runs it, see
+# /etc/keepalived/keepalived.conf.
+tls=/var/lib/rancher/k3s/server/tls
+exec curl --silent --fail --output /dev/null --max-time 2 \
+  --cacert "$tls/server-ca.crt" \
+  --cert "$tls/client-admin.crt" --key "$tls/client-admin.key" \
+  "https://${1:-127.0.0.1}:6443/readyz"

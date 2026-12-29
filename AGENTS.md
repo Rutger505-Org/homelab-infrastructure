@@ -20,7 +20,7 @@ cd <root> && TF_VAR_state_passphrase=dummy-passphrase-16 tofu init -backend=fals
 - `ansible/playbook.yml`: one play per inventory group → roles. `ansible/proxmox.yml` + `proxmox-inventory.yml`: the Proxmox nodes themselves.
 - `ansible/roles/`:
   - `adguard` (DNS server), `caddy` (LAN reverse proxy; `caddy_routes`, `caddy_redirects`), `home_assistant`, `tailscale_router`.
-  - `k3s` (`k3s_version`, `k3s_traefik_ip`, Traefik config), `seaweedfs` (`seaweedfs_buckets`, `seaweedfs_private_buckets`, identities in `templates/s3.json.j2`).
+  - `k3s` (`k3s_version`, `k3s_traefik_ip`, `k3s_api_vip`, Traefik config), `seaweedfs` (`seaweedfs_buckets`, `seaweedfs_private_buckets`, identities in `templates/s3.json.j2`).
   - `rocky`: agent VM (`rocky_packages`, `rocky_aur_packages`, units, timers, secrets).
   - Shared: `ssh_keys`, `journald`, `swap`, `node_exporter`. Nodes: `proxmox_ssh` (key-only SSH, adds the inventory's keys), `proxmox_no_nag`, `proxmox_tag_colors`.
 - `proxmox/`: `main.tf` (images, `module.vm`/`module.lxc` over the inventory, `local.nameservers`, `moved` blocks), `modules/vm`, `modules/lxc`.
@@ -73,5 +73,6 @@ cd <root> && TF_VAR_state_passphrase=dummy-passphrase-16 tofu init -backend=fals
 - Failed apply after the config PUT: state already has the new values, rerun says "No changes", but the cloud-init rebuild/reboot never happened. Fix: Proxmox UI Reboot of those VMs (full stop/start regenerates cloud-init; reboot inside the guest doesn't).
 - k3s servers run embedded etcd: it needs a majority of them up, so never restart two at once (the play has `serial: 1`). The first host in `k3s_server` starts the cluster, the rest join it; a rebuilt server must not be first (the role refuses).
 - Never run `k3s-uninstall.sh`/`k3s-agent-uninstall.sh` on a node: they delete its local-path volumes.
+- Kubernetes API: `192.168.178.204` (`k3s_api_vip`), a floating address keepalived keeps on a k3s server whose API is ready. Kubeconfigs use it, never one server's own address.
 - One k3s server down: the cluster keeps working, pods with a local-path volume on that node are down until it is back. Two down = no Kubernetes API.
 - Change restarting both of a pair (adguard, tailscale, k3s): split per node over two PRs/applies, or let Rutger pick the moment.
