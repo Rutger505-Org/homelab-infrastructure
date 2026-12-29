@@ -33,9 +33,9 @@
 # the guest OOM killer instead of pod evictions. A container's `memory` is a
 # cgroup limit: the node only gives it what its processes use, with no guest
 # kernel or page cache of its own on top.
-# - proxmox-lade: VMs memory 17 GB, memory_min 12 GB; containers 1.75 GB
+# - proxmox-lade: VMs memory 17 GB, memory_min 12 GB; containers 0.75 GB
 # - proxmox-prodesk: VMs memory 5.5 GB, memory_min 4 GB; containers 3 GB
-# - proxmox-klaas: VMs memory 6 GB, memory_min 5 GB
+# - proxmox-klaas: VMs memory 6 GB, memory_min 5 GB; containers 1 GB
 #
 # Redundancy: DNS (adguard) and the Tailscale subnet router run once on
 # each node, so either node can go down without taking the LAN's DNS or the
@@ -132,7 +132,7 @@ all:
           ansible_become: false
           vm_id: 929
           # Not prodesk: SeaweedFS there keeps the backups.
-          proxmox_node: proxmox-lade
+          proxmox_node: proxmox-klaas
           cores: 2
           memory: 1024
           # Also holds a dump while it is uploaded.
