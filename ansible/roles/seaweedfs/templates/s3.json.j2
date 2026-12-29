@@ -21,6 +21,11 @@
       "actions": ["Write:clips"]
     },
     {
+      "name": "postgres-backups",
+      "credentials": [{"accessKey": seaweedfs_postgres_backups_access_key, "secretKey": seaweedfs_postgres_backups_secret_key}],
+      "actions": ["Write:postgres-backups"]
+    },
+    {
       "name": "anonymous",
       "actions": seaweedfs_buckets | map('regex_replace', '^', 'Read:') | list
     }

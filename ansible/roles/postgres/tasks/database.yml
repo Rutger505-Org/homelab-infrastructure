@@ -1,0 +1,53 @@
+# psql instead of community.postgresql: CI only installs ansible-core. runuser
+# instead of become_user: the container has no sudo.
+- name: Read the role and database of {{ postgres_database.name }}
+  ansible.builtin.command:
+    argv: [runuser, -u, postgres, --, psql, -XAt, -v, ON_ERROR_STOP=1, -v, "name={{ postgres_database.name }}"]
+    stdin: |
+      SELECT 'role' FROM pg_roles WHERE rolname = :'name';
+      SELECT 'database' FROM pg_database WHERE datname = :'name';
+  register: postgres_existing
+  changed_when: false
+  check_mode: false
+
+# The server only stores a hash, so a login tells whether the password is right.
+- name: Try the password of {{ postgres_database.name }}
+  ansible.builtin.command:
+    argv: [psql, -XAt, -h, 127.0.0.1, -U, "{{ postgres_database.name }}", -d, "{{ postgres_database.name }}", -c, SELECT 1]
+  environment:
+    PGPASSWORD: "{{ postgres_database.password }}"
+  register: postgres_login
+  changed_when: false
+  check_mode: false
+  failed_when: false
+  when: postgres_existing.stdout_lines | length == 2
+  no_log: true
+
+- name: Create role {{ postgres_database.name }}
+  ansible.builtin.command:
+    argv: [runuser, -u, postgres, --, psql, -X, -v, ON_ERROR_STOP=1, -v, "name={{ postgres_database.name }}"]
+    stdin: CREATE ROLE :"name" LOGIN;
+  when: "'role' not in postgres_existing.stdout_lines"
+  changed_when: true
+
+- name: Set the password of {{ postgres_database.name }}
+  ansible.builtin.command:
+    argv: [runuser, -u, postgres, --, psql, -X, -v, ON_ERROR_STOP=1, -v, "name={{ postgres_database.name }}"]
+    stdin: |
+      \getenv password POSTGRES_NEW_PASSWORD
+      ALTER ROLE :"name" PASSWORD :'password';
+  environment:
+    POSTGRES_NEW_PASSWORD: "{{ postgres_database.password }}"
+  when: postgres_login.rc | default(1) != 0
+  changed_when: true
+  no_log: true
+
+# Without the REVOKE every role may connect to every database.
+- name: Create database {{ postgres_database.name }}
+  ansible.builtin.command:
+    argv: [runuser, -u, postgres, --, psql, -X, -v, ON_ERROR_STOP=1, -v, "name={{ postgres_database.name }}"]
+    stdin: |
+      CREATE DATABASE :"name" OWNER :"name";
+      REVOKE ALL ON DATABASE :"name" FROM PUBLIC;
+  when: "'database' not in postgres_existing.stdout_lines"
+  changed_when: true

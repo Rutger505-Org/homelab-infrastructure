@@ -20,6 +20,10 @@ object_storage:
   - ansible/roles/swap/**
   - ansible/roles/node_exporter/**
 
+postgres_server:
+  - *shared
+  - ansible/roles/postgres/**
+
 k3s:
   - *shared
   - ansible/roles/k3s/**

@@ -1,0 +1,5 @@
+# Clients are limited by pg_hba.conf and the firewall.
+listen_addresses = '*'
+shared_buffers = {{ postgres_shared_buffers }}
+log_lock_waits = on
+log_min_duration_statement = 1s

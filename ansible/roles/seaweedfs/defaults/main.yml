@@ -38,6 +38,9 @@ seaweedfs_private_buckets:
     expire_days: 30
   - name: fastify-logs
     expire_days: 30
+  # Nightly dumps, role postgres.
+  - name: postgres-backups
+    expire_days: 30
 # Daily lifecycle pass (weed shell, short-lived). Takes ~110 MB unbounded; keep
 # it small next to weed and the dashboard on the VM's memory_min.
 seaweedfs_lifecycle_go_mem_limit: 64MiB
@@ -53,3 +56,6 @@ seaweedfs_fastify_logs_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_
 # Upload key for the clips bucket, on the PCs that share clips (workstation-clip-share). Can also overwrite and delete clips.
 seaweedfs_clips_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_CLIPS_ACCESS_KEY') }}"
 seaweedfs_clips_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_CLIPS_SECRET_KEY') }}"
+# Upload key of the postgres container for its backup bucket.
+seaweedfs_postgres_backups_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_POSTGRES_BACKUPS_ACCESS_KEY') }}"
+seaweedfs_postgres_backups_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_POSTGRES_BACKUPS_SECRET_KEY') }}"

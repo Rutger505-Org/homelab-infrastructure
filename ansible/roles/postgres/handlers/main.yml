@@ -1,0 +1,19 @@
+# Not a service restart: nftables.service flushes the whole ruleset on stop.
+- name: Reload nftables
+  ansible.builtin.command: nft -f /etc/nftables.conf
+  changed_when: true
+
+- name: Restart postgres
+  ansible.builtin.systemd_service:
+    name: postgresql@{{ postgres_version }}-main
+    state: restarted
+
+- name: Reload postgres
+  ansible.builtin.systemd_service:
+    name: postgresql@{{ postgres_version }}-main
+    state: reloaded
+
+- name: Restart node exporter
+  ansible.builtin.systemd_service:
+    name: prometheus-node-exporter
+    state: restarted

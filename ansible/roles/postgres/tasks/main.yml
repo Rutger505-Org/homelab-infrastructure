@@ -1,0 +1,93 @@
+- name: Check credentials
+  ansible.builtin.assert:
+    that:
+      - postgres_backup_access_key | length > 0
+      - postgres_backup_secret_key | length > 0
+      - postgres_databases | rejectattr('password') | list | length == 0
+    fail_msg: >-
+      Set SEAWEEDFS_POSTGRES_BACKUPS_ACCESS_KEY, SEAWEEDFS_POSTGRES_BACKUPS_SECRET_KEY
+      and the password of every entry in postgres_databases.
+    quiet: true
+  no_log: true
+
+# Never write the databases onto the root filesystem by mistake.
+- name: Check the data volume
+  ansible.builtin.command: findmnt --mountpoint {{ postgres_data_dir }}
+  changed_when: false
+  check_mode: false
+
+- name: Install packages
+  ansible.builtin.apt:
+    name:
+      - nftables
+      # Creates the cluster when the server package is installed below.
+      - postgresql-common
+      # Signs the backup uploads.
+      - curl
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Write firewall rules
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    mode: "0644"
+  notify: Reload nftables
+
+- name: Load firewall rules on boot
+  ansible.builtin.systemd_service:
+    name: nftables
+    enabled: true
+
+# Before the server is reachable from the network.
+- name: Apply the firewall
+  ansible.builtin.meta: flush_handlers
+
+# Only read when the cluster is created. Checksums report a bad disk instead of
+# returning wrong data; ICU sorts the same after a glibc upgrade.
+- name: Set the options of a new cluster
+  ansible.builtin.lineinfile:
+    path: /etc/postgresql-common/createcluster.conf
+    regexp: "^#?initdb_options ="
+    line: "initdb_options = '--data-checksums --encoding=UTF8 --locale=C.UTF-8 --locale-provider=icu --icu-locale=und'"
+
+- name: Install PostgreSQL
+  ansible.builtin.apt:
+    name: postgresql-{{ postgres_version }}
+    install_recommends: false
+
+- name: Write server config
+  ansible.builtin.template:
+    src: homelab.conf.j2
+    dest: /etc/postgresql/{{ postgres_version }}/main/conf.d/homelab.conf
+    mode: "0644"
+  notify: Restart postgres
+
+- name: Write client access rules
+  ansible.builtin.template:
+    src: pg_hba.conf.j2
+    dest: /etc/postgresql/{{ postgres_version }}/main/pg_hba.conf
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify: Reload postgres
+
+- name: Enable PostgreSQL
+  ansible.builtin.systemd_service:
+    name: postgresql@{{ postgres_version }}-main
+    enabled: true
+    state: started
+
+- name: Apply config changes before creating databases
+  ansible.builtin.meta: flush_handlers
+
+- name: Create the app databases
+  ansible.builtin.include_tasks: database.yml
+  loop: "{{ postgres_databases }}"
+  loop_control:
+    loop_var: postgres_database
+    label: "{{ postgres_database.name }}"
+
+- name: Set up the backups
+  ansible.builtin.import_tasks: backup.yml

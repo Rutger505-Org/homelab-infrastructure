@@ -1,0 +1,9 @@
+# TYPE  DATABASE  USER      ADDRESS       METHOD
+local   all       all                     peer
+host    all       all       127.0.0.1/32  scram-sha-256
+host    all       all       ::1/128       scram-sha-256
+# Pod traffic is masqueraded to the address of its k3s node.
+hostssl all       postgres  all           reject
+{% for host in groups['k3s_server'] %}
+hostssl all       all       {{ hostvars[host].ansible_host }}/32  scram-sha-256
+{% endfor %}
