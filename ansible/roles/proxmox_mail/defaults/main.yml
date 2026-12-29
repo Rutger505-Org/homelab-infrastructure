@@ -1,0 +1,10 @@
+# The one line of Postfix' sasl_passwd: "[host]:port user:password".
+proxmox_mail_sasl_passwd: "{{ lookup('ansible.builtin.env', 'PROXMOX_SMTP_SASL_PASSWD') | trim }}"
+
+proxmox_mail_postfix_settings:
+  relayhost: "{{ proxmox_mail_sasl_passwd | split | first | default('') }}"
+  smtp_sasl_auth_enable: "yes"
+  smtp_sasl_password_maps: hash:/etc/postfix/sasl_passwd
+  smtp_sasl_security_options: noanonymous
+  smtp_tls_CAfile: /etc/ssl/certs/ca-certificates.crt
+  smtp_tls_security_level: encrypt

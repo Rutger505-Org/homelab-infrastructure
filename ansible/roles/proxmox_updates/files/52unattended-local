@@ -1,0 +1,3 @@
+// Managed by Ansible (role proxmox_updates).
+Unattended-Upgrade::Mail "root";
+Unattended-Upgrade::MailReport "on-change";

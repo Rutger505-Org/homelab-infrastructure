@@ -7,7 +7,7 @@ Three Proxmox nodes running Debian VMs (rocky: Arch) and LXC containers, all as 
 - `ansible/inventory.yml`: every VM and container (address, id, node, size) and the LAN/IPv6 address plan. Source of truth for OpenTofu and Ansible.
 - `proxmox/` (OpenTofu): creates the VMs from cloud images and the containers from the Debian template. cloud-init only sets the login user, SSH keys and guest agent; a container only gets root's SSH keys.
 - `ansible/playbook.yml`, `ansible/roles/<role>/`: configures each guest. Versions and settings in the role's `defaults/`.
-- `ansible/proxmox.yml`, `ansible/proxmox-inventory.yml`: the Proxmox nodes themselves (key-only SSH, no-nag patch, tag colors, timezone), over root SSH. Separate inventory so OpenTofu never sees the nodes.
+- `ansible/proxmox.yml`, `ansible/proxmox-inventory.yml`: the Proxmox nodes themselves (key-only SSH, mail, automatic Debian updates, kernel reboots, no-nag patch, tag colors, timezone), over root SSH. Separate inventory so OpenTofu never sees the nodes.
 - `dns/` (OpenTofu): every Cloudflare record of `rutgerpronk.com` and `rutgerpronk.nl`. Dashboard edits are drift and get reverted.
 - `internal-dns/` (OpenTofu): on both AdGuard instances (`adguard-1`, `adguard-2`), AdGuard rewrites (`homelab.rutgerpronk.com` and `*.homelab.rutgerpronk.com` → reverse proxy), the blocklist against DoH bypass (HaGeZi Encrypted DNS Bypass), and all custom filtering rules (allowlist). Rewrites and lists added in the web UI are left alone; custom rules added there get reverted.
 - `tailscale/` (OpenTofu): the tailnet policy file (`policy.hujson`: grants, SSH, tag owners, route auto-approval, tests) and split DNS for `homelab.rutgerpronk.com` → both AdGuard instances. Admin console edits are drift and get reverted.
@@ -62,6 +62,7 @@ OpenTofu state is in the R2 bucket `homelab-tofu-state` (one key per root), encr
 - Finance is LAN only the same way, on `.234`. It has no authentication, so it must never get an ingress or a public route.
 - New Proxmox node: static address, ext4 (OpenTofu expects `local-lvm`), no guests, same version as the others; join it in the UI (Datacenter → Cluster) before merging it into `proxmox-inventory.yml`, else CI can't log in.
 - Proxmox SSH keys: `ssh_authorized_keys` are only added on the nodes, never removed (the file also holds the cluster's own keys). Revoke a key by hand in `/etc/pve/priv/authorized_keys`.
+- Proxmox mail goes to the e-mail address of `root@pam` (Datacenter → Permissions → Users), sent through the SMTP login in `PROXMOX_SMTP_SASL_PASSWD` (`[host]:port user:password`). Automatic updates cover Debian packages only; upgrade Proxmox itself (`pve-*`, kernel) per node in the UI. A node with a newer kernel installed reboots on its own night (`proxmox_reboot_calendar`), only when all nodes, both AdGuards, both Tailscale routers and every k3s server are up; otherwise it mails why and tries again a week later.
 - Proxmox no-nag: the run fails when a widget toolkit update breaks the patch. Tag style changes made in the UI get overwritten.
 
 ### k3s CA bundle

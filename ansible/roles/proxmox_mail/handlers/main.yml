@@ -1,0 +1,14 @@
+- name: Rebuild the SMTP login map
+  ansible.builtin.command: postmap hash:/etc/postfix/sasl_passwd
+  changed_when: true
+
+- name: Reload postfix
+  ansible.builtin.systemd_service:
+    name: postfix
+    state: reloaded
+
+- name: Send a test mail
+  ansible.builtin.command:
+    argv: [mail, -s, "{{ inventory_hostname }}: mail works", root]
+    stdin: Sent by Ansible (role proxmox_mail) because the mail settings changed.
+  changed_when: true

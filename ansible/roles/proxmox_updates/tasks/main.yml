@@ -1,0 +1,31 @@
+# Debian packages only, the package's default origins. Proxmox' own packages
+# (pve-*, kernel) stay a manual upgrade in the UI.
+- name: Install unattended-upgrades
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Upgrade daily and mail what changed
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: /etc/apt/apt.conf.d/{{ item }}
+    mode: "0644"
+  loop:
+    - 20auto-upgrades
+    - 52unattended-local
+
+- name: Read the effective mail setting
+  ansible.builtin.command: apt-config shell MAIL Unattended-Upgrade::Mail ENABLED APT::Periodic::Unattended-Upgrade
+  register: proxmox_updates_effective
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Check that upgrades run and get mailed
+  ansible.builtin.assert:
+    that:
+      - "\"MAIL='root'\" in proxmox_updates_effective.stdout_lines"
+      - "\"ENABLED='1'\" in proxmox_updates_effective.stdout_lines"
+    fail_msg: another file in /etc/apt/apt.conf.d overrides the unattended-upgrades settings
+    quiet: true
+  when: not ansible_check_mode

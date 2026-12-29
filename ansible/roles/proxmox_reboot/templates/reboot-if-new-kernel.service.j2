@@ -1,0 +1,10 @@
+# Managed by Ansible (role proxmox_reboot).
+[Unit]
+Description=Reboot into a newer installed kernel
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/reboot-if-new-kernel{% for group, port in proxmox_reboot_check_ports.items() %}{% for name, guest in proxmox_reboot_guests[group].hosts.items() %} {{ name }}={{ guest.ansible_host }}:{{ port }}{% endfor %}{% endfor %}
+

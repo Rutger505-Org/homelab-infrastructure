@@ -1,0 +1,65 @@
+#!/usr/bin/python3
+"""Reboots this node into a newer installed kernel, if the rest is healthy.
+
+Managed by Ansible (role proxmox_reboot). Mails root when it reboots and when
+it wants to but can't. Arguments: name=address:port of every guest that must
+answer first.
+"""
+import glob
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+
+CHECK_TIMEOUT = 5
+
+
+def newest_kernel():
+    versions = [p.removeprefix("/boot/vmlinuz-") for p in glob.glob("/boot/vmlinuz-*-pve")]
+    return max(versions, key=lambda v: [int(n) for n in re.findall(r"\d+", v)])
+
+
+def offline_nodes():
+    status = json.loads(
+        subprocess.check_output(["pvesh", "get", "/cluster/status", "--output-format", "json"], text=True)
+    )
+    problems = [f"node {e['name']} is offline" for e in status if e["type"] == "node" and not e["online"]]
+    if not any(e["type"] == "cluster" and e["quorate"] for e in status):
+        problems.append("the cluster is not quorate")
+    return problems
+
+
+def unreachable_guests(targets):
+    problems = []
+    for target in targets:
+        name, address = target.split("=")
+        host, port = address.split(":")
+        try:
+            socket.create_connection((host, int(port)), CHECK_TIMEOUT).close()
+        except OSError as error:
+            problems.append(f"{name} does not answer on {address}: {error}")
+    return problems
+
+
+def mail(subject, body):
+    print(f"{subject}: {body}", flush=True)
+    subprocess.run(["mail", "-s", f"{socket.gethostname()}: {subject}", "root"], input=body, text=True, check=True)
+
+
+def main():
+    running, newest = os.uname().release, newest_kernel()
+    if running == newest:
+        print(f"Already running the newest kernel, {running}")
+        return
+    problems = offline_nodes() + unreachable_guests(sys.argv[1:])
+    if problems:
+        mail("reboot skipped", f"{running} -> {newest} waits for the next run:\n" + "\n".join(problems))
+        return
+    mail("rebooting", f"{running} -> {newest}")
+    subprocess.run(["systemctl", "reboot"], check=True)
+
+
+if __name__ == "__main__":
+    main()
