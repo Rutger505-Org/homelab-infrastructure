@@ -4,5 +4,7 @@
   roles:
     - timezone
     - proxmox_ssh
+    - proxmox_mail
+    - proxmox_updates
     - proxmox_no_nag
     - proxmox_tag_colors

@@ -1,0 +1,52 @@
+# Mail to root goes through /root/.forward (Proxmox' own) to the cluster's
+# notification target: the e-mail address of root@pam, shared by all nodes.
+# Here only the way out: Postfix relays through an SMTP account.
+- name: Check the SMTP login
+  ansible.builtin.assert:
+    that: proxmox_mail_sasl_passwd is match('^\[[^\]]+\]:\d+\s+[^\s:]+:.+$')
+    fail_msg: "Set PROXMOX_SMTP_SASL_PASSWD to one line: [host]:port user:password"
+    quiet: true
+
+# Without it Postfix has no login mechanism and the relay refuses the mail.
+- name: Install the SMTP login modules
+  ansible.builtin.apt:
+    name: libsasl2-modules
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Write the SMTP login
+  ansible.builtin.copy:
+    content: "{{ proxmox_mail_sasl_passwd }}\n"
+    dest: /etc/postfix/sasl_passwd
+    mode: "0600"
+  diff: false
+  no_log: true
+  notify:
+    - Rebuild the SMTP login map
+    - Reload postfix
+    - Send a test mail
+
+- name: Read the Postfix settings
+  ansible.builtin.command: postconf -h {{ proxmox_mail_postfix_settings.keys() | join(' ') }}
+  register: proxmox_mail_postfix_current
+  changed_when: false
+  check_mode: false
+
+- name: Relay mail through the SMTP account
+  ansible.builtin.command:
+    argv: [postconf, -e, "{{ item.0.key }}={{ item.0.value }}"]
+  loop: "{{ proxmox_mail_postfix_settings | dict2items | zip(proxmox_mail_postfix_current.stdout.split('\n')) }}"
+  loop_control:
+    # Not the old value: CI logs are public.
+    label: "{{ item.0.key }}={{ item.0.value }}"
+  when: item.0.value != item.1
+  changed_when: true
+  notify:
+    - Reload postfix
+    - Send a test mail
+
+# The installer leaves it out, and without it Postfix defers all mail to root.
+- name: Build the alias database
+  ansible.builtin.command:
+    cmd: newaliases
+    creates: /etc/aliases.db

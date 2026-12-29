@@ -23,7 +23,7 @@ cd <root> && TF_VAR_state_passphrase=dummy-passphrase-16 tofu init -backend=fals
   - `k3s` (`k3s_version`, `k3s_traefik_ip`, `k3s_api_vip`, Traefik config), `seaweedfs` (`seaweedfs_buckets`, `seaweedfs_private_buckets`, identities in `templates/s3.json.j2`).
   - `postgres` (`postgres_databases`: one database + role per app; nightly dumps to the SeaweedFS bucket `postgres-backups`).
   - `rocky`: agent VM (`rocky_packages`, `rocky_aur_packages`, units, timers, secrets).
-  - Shared: `ssh_keys`, `journald`, `swap`, `node_exporter`. Nodes: `proxmox_ssh` (key-only SSH, adds the inventory's keys), `proxmox_no_nag`, `proxmox_tag_colors`.
+  - Shared: `ssh_keys`, `journald`, `swap`, `node_exporter`. Nodes: `proxmox_ssh` (key-only SSH, adds the inventory's keys), `proxmox_mail` (Postfix relay, secret `PROXMOX_SMTP_SASL_PASSWD`), `proxmox_updates` (unattended-upgrades, Debian packages only), `proxmox_no_nag`, `proxmox_tag_colors`.
 - `proxmox/`: `main.tf` (images, `module.vm`/`module.lxc` over the inventory, `local.nameservers`, `moved` blocks), `modules/vm`, `modules/lxc`.
 - `dns/`: Cloudflare, one file per zone (`rutgerpronk-com.tf`, `rutgerpronk-nl.tf`).
 - `internal-dns/`: `modules/adguard` (wildcard rewrite, blocklist, custom rules) applied to both AdGuards from `main.tf`.
