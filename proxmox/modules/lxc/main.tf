@@ -14,6 +14,12 @@ resource "proxmox_virtual_environment_container" "this" {
   # ansible/proxmox-inventory.yml.
   tags = [var.node_name]
 
+  # A changed node_name moves the container, disks included, instead of
+  # replacing it (which prevent_destroy below refuses anyway). Never live: it is
+  # stopped while its disks are copied.
+  migrate         = true
+  timeout_migrate = 3600
+
   # Container root is a high uid on the node, not root.
   unprivileged  = true
   started       = true

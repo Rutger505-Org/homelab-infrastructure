@@ -41,7 +41,7 @@ OpenTofu state is in the R2 bucket `homelab-tofu-state` (one key per root), encr
 ## Manual and not automated
 
 - **No backups** (no vzdump/PBS), except PostgreSQL. k3s PVCs live on the root disk and are lost on rebuild.
-- PostgreSQL (`postgres`, lade): one server without a replica, so apps using it are down while lade is. Every night at 04:00 the roles and each database are dumped to the SeaweedFS bucket `postgres-backups` (prodesk), kept 30 days: at worst a day of changes is lost, and everything when both nodes are. By hand: `systemctl start postgres-backup`, log in `journalctl -u postgres-backup`. Restore into a new database, check it, then swap names; needs the SeaweedFS admin key, the container's own key can only write:
+- PostgreSQL (`postgres`, lade): one server without a replica, so apps using it are down while lade is. Every night at 04:00 and on every deploy of it the roles and each database are dumped to the SeaweedFS bucket `postgres-backups` (prodesk), kept 30 days: at worst a day of changes is lost, and everything when both nodes are. By hand: `systemctl start postgres-backup`, log in `journalctl -u postgres-backup`. Restore into a new database, check it, then swap names; needs the SeaweedFS admin key, the container's own key can only write:
   ```bash
   weed shell <<< 'fs.ls /buckets/postgres-backups/databases/<app>'   # on seaweedfs: pick a dump
   # on postgres
