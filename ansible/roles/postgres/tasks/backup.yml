@@ -32,16 +32,17 @@
     daemon_reload: true
   when: not (ansible_check_mode and postgres_backup_units is changed)
 
-# Proves on the first deploy that backups work. Retries because the SeaweedFS
-# job, which creates the bucket and its key, runs at the same time as this one.
-- name: Make the first backup  # noqa: command-instead-of-module
+# Every deploy: a database that was just added is not safe until its first dump,
+# and it proves backups work. Retries because the SeaweedFS job, which creates
+# the bucket and its key, runs at the same time as this one.
+- name: Make a backup  # noqa: command-instead-of-module
   ansible.builtin.command:
     cmd: systemctl start postgres-backup.service
-    creates: /var/lib/postgres-backup/backup.prom
-  register: postgres_first_backup
+  register: postgres_deploy_backup
+  changed_when: false
   retries: 20
   delay: 15
-  until: postgres_first_backup is succeeded
+  until: postgres_deploy_backup is succeeded
 
 - name: Install node exporter
   ansible.builtin.apt:
