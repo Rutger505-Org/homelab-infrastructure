@@ -73,5 +73,5 @@ cd <root> && TF_VAR_state_passphrase=dummy-passphrase-16 tofu init -backend=fals
 - Failed apply after the config PUT: state already has the new values, rerun says "No changes", but the cloud-init rebuild/reboot never happened. Fix: Proxmox UI Reboot of those VMs (full stop/start regenerates cloud-init; reboot inside the guest doesn't).
 - k3s servers run embedded etcd: it needs a majority of them up, so never restart two at once (the play has `serial: 1`). The first host in `k3s_server` starts the cluster, the rest join it; a rebuilt server must not be first (the role refuses).
 - Never run `k3s-uninstall.sh`/`k3s-agent-uninstall.sh` on a node: they delete its local-path volumes.
-- Both k3s nodes rebooting = every k8s site down for minutes.
+- One k3s server down: the cluster keeps working, pods with a local-path volume on that node are down until it is back. Two down = no Kubernetes API.
 - Change restarting both of a pair (adguard, tailscale, k3s): split per node over two PRs/applies, or let Rutger pick the moment.
