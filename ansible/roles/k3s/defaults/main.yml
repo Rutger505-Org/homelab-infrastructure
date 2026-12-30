@@ -27,6 +27,8 @@ k3s_traefik_ip: 192.168.178.230
 # Port clients reach HTTP/3 on, advertised in the Alt-Svc header.
 k3s_traefik_http3_port: 443
 k3s_manifests_dir: /var/lib/rancher/k3s/server/manifests
+# Settings the kubelet has no flag for; k3s merges every *.conf here.
+k3s_kubelet_config_dir: /var/lib/rancher/k3s/agent/etc/kubelet.conf.d
 k3s_service: "{{ 'k3s' if k3s_role == 'server' else 'k3s-agent' }}"
 
 # Floating address of the Kubernetes API: keepalived keeps it on a server whose

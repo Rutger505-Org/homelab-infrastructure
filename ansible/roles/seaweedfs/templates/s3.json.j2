@@ -26,6 +26,11 @@
       "actions": ["Write:postgres-backups"]
     },
     {
+      "name": "postgres-cluster",
+      "credentials": [{"accessKey": seaweedfs_postgres_cluster_access_key, "secretKey": seaweedfs_postgres_cluster_secret_key}],
+      "actions": ["Read:postgres-cluster", "List:postgres-cluster", "Write:postgres-cluster"]
+    },
+    {
       "name": "anonymous",
       "actions": seaweedfs_buckets | map('regex_replace', '^', 'Read:') | list
     }

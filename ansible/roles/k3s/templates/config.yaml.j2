@@ -15,6 +15,16 @@ tls-san:
 # The first address on the interface by default. The floating one is there too,
 # and etcd refuses to start with another address than it joined with.
 node-ip: {{ ansible_host }}
+# A node is gone after 20 s without a sign of life and its pods start elsewhere
+# 20 s later, instead of after 50 s and 5 minutes. Not shorter: a slow restart of
+# k3s would move healthy pods. The kubelet renews its lease every quarter of
+# nodeLeaseDurationSeconds (kubelet.yaml), so 20 s is four misses.
+kube-controller-manager-arg:
+  - node-monitor-grace-period=20s
+  - node-monitor-period=2s
+kube-apiserver-arg:
+  - default-not-ready-toleration-seconds=20
+  - default-unreachable-toleration-seconds=20
 # MetalLB hands out LoadBalancer IPs instead.
 disable:
   - servicelb
