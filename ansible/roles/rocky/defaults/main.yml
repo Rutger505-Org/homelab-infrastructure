@@ -87,6 +87,7 @@ rocky_packages:
 rocky_aur_packages:
   - betterleaks
   - gogcli-bin
+  - networkd-dispatcher
 
 # Google's IPv6 allocations, forced to IPv4 by the firewall (see nftables.conf.j2)
 rocky_google_ipv6_ranges:
