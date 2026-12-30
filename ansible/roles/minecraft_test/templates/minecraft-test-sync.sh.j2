@@ -1,0 +1,59 @@
+#!/bin/bash
+# server.tar.gz is unpacked over the server directory (plugins/, ops.json,
+# whitelist.json), world.tar.gz replaces the world. Only when they changed.
+set -euo pipefail
+
+url={{ minecraft_test_bucket_url | quote }}
+dir={{ minecraft_test_dir | quote }}
+state=/var/lib/minecraft-test-sync
+
+s3() { curl -sS --fail --max-time 300 -K /etc/minecraft-test.curlrc "$@"; }
+
+etag_of() { s3 --head "$url/$1" | tr -d '\r' | sed -n 's/^etag: *//Ip'; }
+
+changed=()
+for name in server world; do
+  if ! etag=$(etag_of "$name.tar.gz") || [ -z "$etag" ]; then
+    echo "$name.tar.gz: not in the bucket, or the bucket is unreachable" >&2
+    continue
+  fi
+  [ "$etag" = "$(cat "$state/$name.etag" 2>/dev/null)" ] && continue
+  echo "$name.tar.gz: new version $etag"
+  s3 -o "$state/$name.tar.gz" "$url/$name.tar.gz"
+  # A broken upload must not stop the server that runs now.
+  tar -tzf "$state/$name.tar.gz" > /dev/null
+  echo "$etag" > "$state/$name.etag.new"
+  changed+=("$name")
+done
+
+if [ -n "${changed[*]}" ]; then
+  systemctl stop minecraft-test
+  for name in "${changed[@]}"; do
+    # As the server's own user: an archive can't write anywhere else.
+    if [ "$name" = world ]; then
+      rm -rf "${dir:?}/world.new"
+      runuser -u minecraft -- mkdir "$dir/world.new"
+      runuser -u minecraft -- tar -xz -C "$dir/world.new" < "$state/world.tar.gz"
+      # One world back, for something built on the server and not saved elsewhere.
+      if [ -d "$dir/world" ]; then
+        rm -rf "${dir:?}/world.old"
+        mv "$dir/world" "$dir/world.old"
+      fi
+      mv "$dir/world.new" "$dir/world"
+    else
+      runuser -u minecraft -- tar -xz --no-overwrite-dir -C "$dir" < "$state/server.tar.gz"
+    fi
+    mv "$state/$name.etag.new" "$state/$name.etag"
+    rm "${state:?}/${name:?}.tar.gz"
+    echo "$name: replaced"
+  done
+  systemctl start minecraft-test
+fi
+
+# The agent that uploads the plugin has no shell here, so the log goes back.
+log="$dir/logs/latest.log"
+if [ -f "$log" ] && [ "$log" -nt "$state/log-sent" ]; then
+  touch "$state/log-sent.new"
+  s3 -T "$log" "$url/latest.log" > /dev/null
+  mv "$state/log-sent.new" "$state/log-sent"
+fi

@@ -1,0 +1,25 @@
+[Unit]
+Description=Minecraft test server (Paper)
+After=network-online.target
+Wants=network-online.target
+# The first minecraft-test-sync with a world in the bucket starts it.
+ConditionPathExists={{ minecraft_test_dir }}/world/level.dat
+
+[Service]
+User=minecraft
+Group=minecraft
+WorkingDirectory={{ minecraft_test_dir }}
+ExecStart=/usr/bin/java -Xms512M -Xmx{{ minecraft_test_heap }} -jar /opt/paper/{{ minecraft_test_paper_jar }} --nogui
+# SIGTERM saves the world and exits with 143.
+SuccessExitStatus=143
+TimeoutStopSec=90
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths={{ minecraft_test_dir }}
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+# Not a service restart: nftables.service flushes the whole ruleset on stop.
+- name: Reload nftables
+  ansible.builtin.command: nft -f /etc/nftables.conf
+  changed_when: true
+
+# Does nothing before the first world is there, see the unit's condition.
+- name: Restart minecraft-test
+  ansible.builtin.systemd_service:
+    name: minecraft-test
+    state: restarted
+    daemon_reload: true

@@ -1,0 +1,20 @@
+#!/usr/sbin/nft -f
+# Only this table is replaced, never the whole ruleset.
+table inet host_firewall
+delete table inet host_firewall
+
+table inet host_firewall {
+  chain input {
+    type filter hook input priority filter; policy drop;
+
+    ct state established,related accept
+    ct state invalid drop
+    iif "lo" accept
+    meta l4proto { icmp, ipv6-icmp } accept
+
+    tcp dport 22 accept
+    # Minecraft and its resource pack, only from the LAN (Tailscale included,
+    # the subnet routers use their own address)
+    ip saddr {{ minecraft_test_clients }} tcp dport { {{ minecraft_test_port }}, {{ minecraft_test_pack_port }} } accept
+  }
+}

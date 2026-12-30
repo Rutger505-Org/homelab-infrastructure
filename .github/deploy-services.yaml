@@ -24,6 +24,10 @@ postgres_server:
   - *shared
   - ansible/roles/postgres/**
 
+minecraft_server:
+  - *shared
+  - ansible/roles/minecraft_test/**
+
 k3s:
   - *shared
   - ansible/roles/k3s/**
