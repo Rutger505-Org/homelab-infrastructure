@@ -63,7 +63,7 @@ cd <root> && TF_VAR_state_passphrase=dummy-passphrase-16 tofu init -backend=fals
 
 ## Network SPOFs
 
-- Guest DNS (and PC/laptop, set on the machines) = `adguard-1` (prodesk) + `adguard-2` (lade). Both down = guests can't resolve. Modem does LAN DHCP + DNS for everything else.
+- Guest DNS (and PC/laptop at home, set by `Rutger505/workstation`) = `adguard-1` (prodesk) + `adguard-2` (lade). Both down = guests can't resolve. Modem does LAN DHCP + DNS for everything else and is not set to use AdGuard.
 - CI + remote access reach the LAN only via subnet routers `tailscale` (lade) + `tailscale-2` (prodesk). Both down = run locally (README).
 - One Proxmox node down = one of each pair gone. Never take down both nodes, or both of a pair, at once.
 

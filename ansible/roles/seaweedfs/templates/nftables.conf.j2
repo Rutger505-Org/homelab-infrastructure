@@ -14,8 +14,9 @@ table inet host_firewall {
 
     tcp dport 22 accept
     tcp dport {{ seaweedfs_s3_port }} accept
-    # Dashboard (weed admin), only through the reverse proxy
-    ip saddr { {{ groups['reverse_proxy'] | map('extract', hostvars, 'ansible_host') | join(', ') }} } tcp dport {{ seaweedfs_dashboard_port }} accept
+    # Dashboard (weed admin), only through the reverse proxy: the container and
+    # its successor in k3s, whose traffic arrives from a node's address
+    ip saddr { {{ (groups['reverse_proxy'] + groups['k3s_server']) | map('extract', hostvars, 'ansible_host') | join(', ') }} } tcp dport {{ seaweedfs_dashboard_port }} accept
     # node exporter (role node_exporter), scraped by Prometheus in k3s; pod
     # traffic is masqueraded to the node IP
     ip saddr { {{ groups['k3s_server'] | map('extract', hostvars, 'ansible_host') | join(', ') }} } tcp dport 9100 accept

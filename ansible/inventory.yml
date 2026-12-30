@@ -213,9 +213,8 @@ all:
           ansible_host: 192.168.178.205
           ansible_user: root
           ansible_become: false
-          # 2001:1c07:589:7900::53, set as IPv6 DNS server in the modem: it
-          # refuses a private IPv4 address, and IPv6 clients would otherwise
-          # bypass AdGuard Home.
+          # From when the modem handed out AdGuard Home as DNS over IPv6. It no
+          # longer does, so nothing uses this address.
           ipv6_host: "53"
           vm_id: 926
           proxmox_node: proxmox-prodesk
@@ -232,7 +231,7 @@ all:
           ansible_host: 192.168.178.206
           ansible_user: root
           ansible_become: false
-          # 2001:1c07:589:7900::54, the modem's secondary IPv6 DNS server.
+          # Unused, like the one of adguard-1.
           ipv6_host: "54"
           vm_id: 928
           proxmox_node: proxmox-lade
