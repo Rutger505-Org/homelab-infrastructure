@@ -35,7 +35,7 @@
 # kernel or page cache of its own on top.
 # - proxmox-lade: VMs memory 17 GB, memory_min 12 GB; containers 0.75 GB
 # - proxmox-prodesk: VMs memory 5.5 GB, memory_min 4 GB; containers 3 GB
-# - proxmox-klaas: VMs memory 6 GB, memory_min 5 GB; containers 1 GB
+# - proxmox-klaas: VMs memory 6 GB, memory_min 5 GB; containers 3.5 GB
 #
 # Redundancy: DNS (adguard) and the Tailscale subnet router run once on
 # each node, so either node can go down without taking the LAN's DNS or the
@@ -140,6 +140,22 @@ all:
           data_disk_size: 10
           data_disk_path: /var/lib/postgresql
           startup_order: 3
+    # Paper server to try out plugins, for people on the LAN only.
+    minecraft_server:
+      hosts:
+        minecraft-test:
+          guest_type: lxc
+          ansible_host: 192.168.178.209
+          ansible_user: root
+          ansible_become: false
+          vm_id: 930
+          # The node with the most memory left.
+          proxmox_node: proxmox-klaas
+          cores: 2
+          # 1.5 GB Java heap plus what Java needs outside it.
+          memory: 2560
+          disk_size: 10
+          data_disk_size: 0
     tailscale_router:
       hosts:
         tailscale:

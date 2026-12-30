@@ -1,0 +1,1 @@
+minecraft_test_paper_jar: paper-{{ minecraft_test_paper_version }}-{{ minecraft_test_paper_build }}.jar

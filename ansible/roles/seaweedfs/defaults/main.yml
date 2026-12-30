@@ -41,6 +41,8 @@ seaweedfs_private_buckets:
   # Nightly dumps, role postgres.
   - name: postgres-backups
     expire_days: 30
+  # Plugin and world of the test server, role minecraft_test.
+  - name: minecraft-test
 # Daily lifecycle pass (weed shell, short-lived). Takes ~110 MB unbounded; keep
 # it small next to weed and the dashboard on the VM's memory_min.
 seaweedfs_lifecycle_go_mem_limit: 64MiB
@@ -59,3 +61,6 @@ seaweedfs_clips_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_CLIPS_S
 # Upload key of the postgres container for its backup bucket.
 seaweedfs_postgres_backups_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_POSTGRES_BACKUPS_ACCESS_KEY') }}"
 seaweedfs_postgres_backups_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_POSTGRES_BACKUPS_SECRET_KEY') }}"
+# Shared by the rocky VM, which uploads, and the minecraft-test container.
+seaweedfs_minecraft_test_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_MINECRAFT_TEST_ACCESS_KEY') }}"
+seaweedfs_minecraft_test_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_MINECRAFT_TEST_SECRET_KEY') }}"

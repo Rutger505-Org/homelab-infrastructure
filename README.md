@@ -52,6 +52,10 @@ OpenTofu state is in the R2 bucket `homelab-tofu-state` (one key per root), encr
   runuser -u postgres -- createdb -O <app> <app>-restored
   runuser -u postgres -- pg_restore --exit-on-error -d <app>-restored /tmp/app.dump
   ```
+- Minecraft test server (`minecraft-test`, klaas): `192.168.178.209`, whitelist only, no backups. Every minute it looks for a new version of two archives in the SeaweedFS bucket `minecraft-test` and restarts with them; nothing runs until there is a world. `server.tar.gz` goes over the server directory (`plugins/`, `whitelist.json`, `ops.json`), `world.tar.gz` replaces the world and keeps the previous one as `world.old`. `latest.log` in the bucket is the server's log. The key is `SEAWEEDFS_MINECRAFT_TEST_*`, also on rocky in `~/.config/minecraft-test/curlrc`:
+  ```bash
+  curl -f -K ~/.config/minecraft-test/curlrc -T server.tar.gz http://192.168.178.214:8333/minecraft-test/server.tar.gz
+  ```
 - A container that took over a VM's address has new SSH host keys: `ssh-keygen -R <address>` locally.
 - cloud-init only runs on first boot; changes reach new VMs only (SSH keys excepted).
 - AdGuard Home: two instances, `adguard-1` (prodesk) and `adguard-2` (lade): DNS for the guests (`local.nameservers`) and the machines set to use both by hand (PC, laptop); no network-wide blocking. The modem does DHCP and DNS for the rest of the LAN, so those devices resolve `*.homelab.rutgerpronk.com` to the public IP. The config is seeded once, then owned by each web UI. Web UI settings are not synced between them: change both, or put it in `internal-dns/`. Changing the password secret does not change a running instance.
