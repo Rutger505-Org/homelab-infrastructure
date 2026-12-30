@@ -33,8 +33,8 @@ OpenTofu state is in the R2 bucket `homelab-tofu-state` (one key per root), encr
 - Rebuild a VM or container: `prevent_destroy` in `proxmox/modules/{vm,lxc}/main.tf` fails the run; remove it on purpose.
 - Changing `ansible_host`: new cloud-init instance id, so new address and new SSH host keys on next boot.
 - SSH keys: `ssh_authorized_keys` in the inventory is the exact `authorized_keys` on every VM; keep `homelab-ci`. Per host extras: `ssh_extra_authorized_keys`.
-- New `<service>.homelab.rutgerpronk.com`: an entry in `caddy_routes`, no DNS change; it also shows up on the `homelab.rutgerpronk.com` landing page. Some apps must trust the proxy (`192.168.178.207`, and the k3s nodes for the one in kubernetes-infrastructure `11-reverse-proxy` that replaces it):
-  - Home Assistant: done by the role, in the confirmed (`stable`) slot of `.storage/http` (YAML `http:` is ignored since 2026.8); from the `reverse_proxy` and `k3s_server` groups
+- New `<service>.homelab.rutgerpronk.com`: an entry in `routes` of kubernetes-infrastructure `11-reverse-proxy`, no DNS change. A service here must let the k3s nodes in, the address the proxy's traffic arrives from; some apps must also trust it as a proxy:
+  - Home Assistant: done by the role, in the confirmed (`stable`) slot of `.storage/http` (YAML `http:` is ignored since 2026.8); from the `k3s_server` group
 - Upgrade a service: bump its `*_version` in the role defaults.
 - Use homelab names from a device: Tailscale with DNS and routes accepted (`tailscale up --accept-dns --accept-routes`).
 - Guest DNS: every guest resolves through `adguard-1` + `adguard-2` (`local.nameservers` in `proxmox/main.tf`), AdGuard itself through the modem. A guest that resolves through the modem gets the public IP for `*.homelab.rutgerpronk.com`; check `resolvectl status`. Guests have static addresses, so this is the only place their DNS comes from. Pods (`k3s_nameservers`) still use the modem. Cloud-init applies a changed DNS server on the VM's next boot.
@@ -94,7 +94,6 @@ ssh debian@192.168.178.201 'base64 -w0 k3s-ca.tar.gz && rm k3s-ca.tar.gz' \
 - R2 bucket `homelab-tofu-state` with an Object Read & Write token; state passphrase of 16+ characters.
 - Tailscale OAuth clients: CI (`auth_keys` write, `tag:ci-homelab`), router (`auth_keys` write, `tag:homelab`, never expires so a rebuild can rejoin), admin (`policy_file` and `dns` write) → `TAILSCALE_ADMIN_OAUTH_CLIENT_ID`, `TAILSCALE_ADMIN_OAUTH_CLIENT_SECRET`, for `tailscale/`. Tags and access rules are in `tailscale/policy.hujson`.
 - Cloudflare token with `Zone:DNS:Edit`, `Zone:Single Redirect:Edit`, `Zone:Zone:Read` on both zones → `CLOUDFLARE_DNS_API_TOKEN`, for `dns/`.
-- Cloudflare token with only `Zone:DNS:Edit` on `rutgerpronk.com` → `CADDY_CLOUDFLARE_API_TOKEN`, for the reverse proxy's DNS-01 challenge.
 - Secrets with a non-obvious value: `K3S_TOKEN` (`openssl rand -hex 32`), `SEAWEEDFS_DASHBOARD_PASSWORD` (`openssl rand -base64 24`, login `admin` on seaweedfs.homelab), `ADGUARD_ADMIN_PASSWORD_HASH` (`htpasswd -nbBC 10 "" <password> | tr -d ':\n'`, plain text in `ADGUARD_ADMIN_PASSWORD`), `OPENCLAW_READONLY_KUBECONFIG` (kubernetes-infrastructure `4-rbac`), `ZEROCLAW_SSH_PRIVATE_KEY` (GitHub key `zeroclaw-vm-managed`).
 
 ## Running locally

@@ -44,10 +44,6 @@ adguard:
   - *shared
   - ansible/roles/adguard/**
 
-reverse_proxy:
-  - *shared
-  - ansible/roles/caddy/**
-
 agent_vm:
   - *shared
   - ansible/roles/rocky/**

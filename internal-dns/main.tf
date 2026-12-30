@@ -1,9 +1,9 @@
 locals {
   domain = "homelab.rutgerpronk.com"
 
-  # Every <service>.homelab.rutgerpronk.com goes to the reverse proxy, which
-  # holds the wildcard certificate and routes by name (caddy_routes in
-  # ansible/roles/caddy). Only exists in AdGuard Home, so it resolves for
+  # Every <service>.homelab.rutgerpronk.com goes to the reverse proxy in k3s,
+  # which holds the wildcard certificate and routes by name
+  # (kubernetes-infrastructure 11-reverse-proxy). Only exists in AdGuard Home, so it resolves for
   # guests and the machines set to use it as DNS server. Every other client
   # (other LAN devices, outside the LAN) gets the public *.rutgerpronk.com
   # wildcard, which answers with the home IP.
