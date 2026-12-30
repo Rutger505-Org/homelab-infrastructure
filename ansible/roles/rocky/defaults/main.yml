@@ -6,7 +6,7 @@ rocky_swap_mb: 4096
 rocky_user: "{{ ansible_user }}"
 # T3 Code (pingdotgg/t3code). Minimum version: a newer one from `t3 update` on
 # the VM stays. A bump restarts T3 Code, which ends its running agents.
-rocky_t3_code_version: 0.1.16
+rocky_t3_code_version: 0.1.17
 # Caddy's t3-code route points here.
 rocky_t3_code_port: 3773
 # Paths workstation must not stow (regexes, ~/.config/workstation/stow-ignore):
