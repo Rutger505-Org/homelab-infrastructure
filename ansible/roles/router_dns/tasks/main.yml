@@ -1,21 +1,25 @@
 # The modem announces public DNS servers over IPv6. resolved sometimes switches
 # to one, and then *.homelab.rutgerpronk.com resolves to the public IP.
 - name: Read the network links
-  ansible.builtin.shell: grep -hs '^NETWORK_FILE=/' /run/systemd/netif/links/* | cut -d= -f2 | sort -u
-  register: router_dns_network_files
+  ansible.builtin.shell: cat /run/systemd/netif/links/* 2>/dev/null || true
+  register: router_dns_links
   changed_when: false
   check_mode: false
 
+- name: Find the network files
+  ansible.builtin.set_fact:
+    router_dns_network_files: "{{ router_dns_links.stdout | regex_findall('(?m)^NETWORK_FILE=(/.+)$') | unique }}"
+
 - name: Report the network files
   ansible.builtin.debug:
-    msg: "{{ router_dns_network_files.stdout_lines or 'no systemd-networkd link, nothing to do' }}"
+    msg: "{{ router_dns_network_files or 'no systemd-networkd link, nothing to do' }}"
 
 - name: Create the network drop-in directory
   ansible.builtin.file:
     path: /etc/systemd/network/{{ item | basename }}.d
     state: directory
     mode: "0755"
-  loop: "{{ router_dns_network_files.stdout_lines }}"
+  loop: "{{ router_dns_network_files }}"
 
 - name: Ignore the DNS servers of the modem
   ansible.builtin.copy:
@@ -27,5 +31,5 @@
       [DHCPv6]
       UseDNS=no
     mode: "0644"
-  loop: "{{ router_dns_network_files.stdout_lines }}"
+  loop: "{{ router_dns_network_files }}"
   notify: Reload systemd-networkd
