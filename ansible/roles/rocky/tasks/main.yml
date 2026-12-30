@@ -325,6 +325,7 @@
         enabled: true
         state: started
         daemon_reload: true
+      become: true
       become_user: root
       # Check mode on a new VM: the package is not installed yet.
       ignore_errors: "{{ ansible_check_mode }}"
