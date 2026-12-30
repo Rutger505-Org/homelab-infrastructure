@@ -12,6 +12,7 @@ shared: &shared
   - ansible/roles/ssh_keys/**
   - ansible/roles/journald/**
   - ansible/roles/timezone/**
+  - ansible/roles/router_dns/**
   - proxmox/**
 
 object_storage:

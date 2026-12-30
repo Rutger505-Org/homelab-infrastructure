@@ -57,7 +57,7 @@ cd <root> && TF_VAR_state_passphrase=dummy-passphrase-16 tofu init -backend=fals
 
 - Branch from `origin/main`, PR, squash-merge. Merge = apply (path filters per workflow).
 - **Every PR says which guests restart.**
-- Guest DNS is static from tofu (`local.nameservers` in `proxmox/main.tf`): guests → both AdGuards, AdGuard → modem. **Never add the modem as fallback** (resolved switches to it, `*.homelab` then resolves to the public IP).
+- Guest DNS is static from tofu (`local.nameservers` in `proxmox/main.tf`): guests → both AdGuards, AdGuard → modem. **Never add the modem as fallback** (resolved switches to it, `*.homelab` then resolves to the public IP). The modem also announces public DNS servers over IPv6: role `router_dns` ignores those on every guest.
 - No host named like its group: `--limit` then picks only that host.
 - Roles, roots or guests added/moved: update Map/Recipes here in the same PR.
 

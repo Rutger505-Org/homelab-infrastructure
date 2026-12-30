@@ -72,6 +72,13 @@
   roles:
     - timezone
 
+- name: Ignore the DNS servers of the modem
+  hosts: all
+  gather_facts: false
+  become: true
+  roles:
+    - router_dns
+
 - name: Install SeaweedFS
   hosts: object_storage
   become: true

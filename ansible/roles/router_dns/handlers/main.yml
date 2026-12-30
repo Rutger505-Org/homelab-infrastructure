@@ -1,0 +1,6 @@
+# Reconfiguring a link drops addresses networkd doesn't know, such as the
+# floating API address: the k3s servers pick this up on their next boot.
+- name: Reload systemd-networkd
+  ansible.builtin.command: networkctl reload
+  changed_when: true
+  when: inventory_hostname not in groups['k3s_server']
