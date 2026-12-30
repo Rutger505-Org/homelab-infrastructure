@@ -36,6 +36,11 @@
       "actions": ["Read:minecraft-test", "List:minecraft-test", "Write:minecraft-test"]
     },
     {
+      "name": "music",
+      "credentials": [{"accessKey": seaweedfs_music_access_key, "secretKey": seaweedfs_music_secret_key}],
+      "actions": ["Read:music", "List:music", "Write:music"]
+    },
+    {
       "name": "anonymous",
       "actions": seaweedfs_buckets | map('regex_replace', '^', 'Read:') | list
     }

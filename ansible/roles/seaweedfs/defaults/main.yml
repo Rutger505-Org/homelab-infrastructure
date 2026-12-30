@@ -46,6 +46,8 @@ seaweedfs_private_buckets:
   - name: postgres-cluster
   # Plugin and world of the test server, role minecraft_test.
   - name: minecraft-test
+  # Tracks pulled by the music library in k3s (Rutger505-Org/music-library).
+  - name: music
 # Daily lifecycle pass (weed shell, short-lived). Takes ~110 MB unbounded; keep
 # it small next to weed and the dashboard on the VM's memory_min.
 seaweedfs_lifecycle_go_mem_limit: 64MiB
@@ -71,3 +73,6 @@ seaweedfs_postgres_cluster_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEE
 # Shared by the rocky VM, which uploads, and the minecraft-test container.
 seaweedfs_minecraft_test_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_MINECRAFT_TEST_ACCESS_KEY') }}"
 seaweedfs_minecraft_test_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_MINECRAFT_TEST_SECRET_KEY') }}"
+# Key of the music library, same values as DEPLOYMENT_S3_* in its repository.
+seaweedfs_music_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_MUSIC_ACCESS_KEY') }}"
+seaweedfs_music_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_MUSIC_SECRET_KEY') }}"
