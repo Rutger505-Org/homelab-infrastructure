@@ -26,6 +26,11 @@
       "actions": ["Write:postgres-backups"]
     },
     {
+      "name": "minecraft-test",
+      "credentials": [{"accessKey": seaweedfs_minecraft_test_access_key, "secretKey": seaweedfs_minecraft_test_secret_key}],
+      "actions": ["Read:minecraft-test", "List:minecraft-test", "Write:minecraft-test"]
+    },
+    {
       "name": "anonymous",
       "actions": seaweedfs_buckets | map('regex_replace', '^', 'Read:') | list
     }

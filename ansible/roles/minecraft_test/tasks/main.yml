@@ -1,0 +1,138 @@
+- name: Check credentials
+  ansible.builtin.assert:
+    that:
+      - minecraft_test_access_key | length > 0
+      - minecraft_test_secret_key | length > 0
+    fail_msg: Set SEAWEEDFS_MINECRAFT_TEST_ACCESS_KEY and SEAWEEDFS_MINECRAFT_TEST_SECRET_KEY.
+    quiet: true
+  no_log: true
+
+- name: Install packages
+  ansible.builtin.apt:
+    name:
+      - nftables
+      # Signs the bucket requests.
+      - curl
+      - "{{ minecraft_test_java_package }}"
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Write firewall rules
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    mode: "0644"
+  notify: Reload nftables
+
+- name: Load firewall rules on boot
+  ansible.builtin.systemd_service:
+    name: nftables
+    enabled: true
+
+# Before the server is reachable from the network.
+- name: Apply the firewall
+  ansible.builtin.meta: flush_handlers
+
+- name: Create the minecraft user
+  ansible.builtin.user:
+    name: minecraft
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ minecraft_test_dir }}"
+    create_home: false
+
+- name: Create directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: minecraft
+    mode: "0750"
+  loop:
+    - { path: /opt/paper, owner: root }
+    - { path: "{{ minecraft_test_dir }}", owner: minecraft }
+
+- name: Download Paper
+  ansible.builtin.get_url:
+    url: "https://fill-data.papermc.io/v1/objects/{{ minecraft_test_paper_sha256 }}/{{ minecraft_test_paper_jar }}"
+    dest: /opt/paper/{{ minecraft_test_paper_jar }}
+    checksum: sha256:{{ minecraft_test_paper_sha256 }}
+    owner: root
+    group: minecraft
+    mode: "0640"
+
+# Rutger accepted https://aka.ms/MinecraftEULA on 30 December 2026.
+- name: Accept the Minecraft EULA
+  ansible.builtin.copy:
+    dest: "{{ minecraft_test_dir }}/eula.txt"
+    content: |
+      eula=true
+    owner: minecraft
+    group: minecraft
+    mode: "0640"
+
+# The server rewrites this file on every start, a template would undo that and
+# restart it on every deploy.
+- name: Set the server properties
+  ansible.builtin.lineinfile:
+    path: "{{ minecraft_test_dir }}/server.properties"
+    regexp: "^{{ item.key | regex_escape }}="
+    line: "{{ item.key }}={{ item.value }}"
+    create: true
+    owner: minecraft
+    group: minecraft
+    mode: "0640"
+  loop: "{{ minecraft_test_properties | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  notify: Restart minecraft-test
+
+# A curl config keeps the key out of the process list.
+- name: Write the bucket credentials
+  ansible.builtin.template:
+    src: minecraft-test.curlrc.j2
+    dest: /etc/minecraft-test.curlrc
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Write the sync script
+  ansible.builtin.template:
+    src: minecraft-test-sync.sh.j2
+    dest: /usr/local/bin/minecraft-test-sync
+    mode: "0755"
+
+- name: Write the server unit
+  ansible.builtin.template:
+    src: minecraft-test.service.j2
+    dest: /etc/systemd/system/minecraft-test.service
+    mode: "0644"
+  register: minecraft_test_unit
+  notify: Restart minecraft-test
+
+- name: Write the sync units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    mode: "0644"
+  loop:
+    - minecraft-test-sync.service
+    - minecraft-test-sync.timer
+  register: minecraft_test_sync_units
+
+- name: Enable the server
+  ansible.builtin.systemd_service:
+    name: minecraft-test
+    enabled: true
+    daemon_reload: true
+  when: not (ansible_check_mode and minecraft_test_unit is changed)
+
+- name: Enable the sync timer
+  ansible.builtin.systemd_service:
+    name: minecraft-test-sync.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not (ansible_check_mode and minecraft_test_sync_units is changed)
