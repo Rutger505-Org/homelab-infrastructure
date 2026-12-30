@@ -118,7 +118,7 @@ all:
           # Less than k3s-1: prodesk only has 8 GB.
           memory: 3584
           memory_min: 3072
-          disk_size: 20
+          disk_size: 30
           data_disk_size: 0
           startup_order: 4
     # PostgreSQL for the apps in k3s, outside the cluster so their pods keep no
