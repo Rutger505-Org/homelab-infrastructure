@@ -20,8 +20,10 @@
   changed_when: "'there is nothing to do' not in node_exporter_pacman.stdout"
   when: os | default('debian') == 'arch'
 
+# Check mode on a new VM: the package is not installed yet.
 - name: Start node exporter
   ansible.builtin.systemd_service:
     name: prometheus-node-exporter
     enabled: true
     state: started
+  ignore_errors: "{{ ansible_check_mode }}"
