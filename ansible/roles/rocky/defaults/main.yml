@@ -76,6 +76,7 @@ rocky_packages:
   - tcpdump
   - tmux
   - unzip
+  - vim-spell-nl
   - wakeonlan
   - xorg-server-xvfb
   - yt-dlp

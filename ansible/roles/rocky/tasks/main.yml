@@ -314,7 +314,7 @@
           - -e
           - await (await import('./steps/{{ item }}.ts')).default()
         chdir: "{{ rocky_home }}/.local/share/workstation/install"
-      loop: [oh-my-zsh, nvim, bash]
+      loop: [oh-my-zsh, nvim.arch, bash]
       changed_when: false
 
     # Instructions, skills and timers of Claude Code and Codex. Cloned once:
