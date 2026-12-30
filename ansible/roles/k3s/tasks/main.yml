@@ -65,6 +65,19 @@
   no_log: true
   notify: Restart k3s
 
+- name: Create the kubelet config directory
+  ansible.builtin.file:
+    path: "{{ k3s_kubelet_config_dir }}"
+    state: directory
+    mode: "0700"
+
+- name: Write kubelet config
+  ansible.builtin.template:
+    src: kubelet.yaml.j2
+    dest: "{{ k3s_kubelet_config_dir }}/10-homelab.conf"
+    mode: "0600"
+  notify: Restart k3s
+
 # k3s only uses CAs that are on disk before its first start, and never
 # replaces them after.
 - name: Restore the cluster CAs
@@ -182,6 +195,28 @@
   delay: 5
   changed_when: false
   when: k3s_role == 'server' and not ansible_check_mode
+
+# k3s ships one and leaves the number alone. With one, a lost node can take the
+# cluster's DNS along, and then neither apps nor the PostgreSQL failover find
+# anything until it is back. Its topology spread keeps two on different nodes.
+- name: Read the number of CoreDNS replicas
+  ansible.builtin.command: /usr/local/bin/k3s kubectl -n kube-system get deployment coredns -o jsonpath={.spec.replicas}
+  register: k3s_coredns_replicas
+  changed_when: false
+  check_mode: false
+  # Not there yet on a new cluster: k3s adds it after the API is ready.
+  until: k3s_coredns_replicas.rc == 0 or ansible_check_mode
+  failed_when: k3s_coredns_replicas.rc != 0 and not ansible_check_mode
+  retries: 12
+  delay: 5
+  when: k3s_role == 'server' and inventory_hostname == k3s_first_server
+
+- name: Run CoreDNS twice
+  ansible.builtin.command: /usr/local/bin/k3s kubectl -n kube-system scale deployment coredns --replicas=2
+  changed_when: true
+  when:
+    - k3s_role == 'server' and inventory_hostname == k3s_first_server
+    - k3s_coredns_replicas.stdout != '2'
 
 - name: Set up the floating API address
   ansible.builtin.import_tasks: api-vip.yml

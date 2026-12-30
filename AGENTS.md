@@ -77,5 +77,5 @@ cd <root> && TF_VAR_state_passphrase=dummy-passphrase-16 tofu init -backend=fals
 - k3s servers run embedded etcd: it needs a majority of them up, so never restart two at once (the play has `serial: 1`). The first host in `k3s_server` starts the cluster, the rest join it; a rebuilt server must not be first (the role refuses).
 - Never run `k3s-uninstall.sh`/`k3s-agent-uninstall.sh` on a node: they delete its local-path volumes.
 - Kubernetes API: `192.168.178.204` (`k3s_api_vip`), a floating address keepalived keeps on a k3s server whose API is ready. Kubeconfigs use it, never one server's own address.
-- One k3s server down: the cluster keeps working, pods with a local-path volume on that node are down until it is back. Two down = no Kubernetes API.
+- One k3s server down: noticed after 20 s, its pods start elsewhere 20 s later (`config.yaml.j2`, `kubelet.yaml.j2`); pods with a local-path volume on that node are down until it is back. Planned: `kubectl drain <node> --ignore-daemonsets --delete-emptydir-data` first, `kubectl uncordon <node>` after, then apps move before it goes off. Two down = no Kubernetes API.
 - Change restarting both of a pair (adguard, tailscale, k3s): split per node over two PRs/applies, or let Rutger pick the moment.

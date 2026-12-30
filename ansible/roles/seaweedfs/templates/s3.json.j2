@@ -26,6 +26,11 @@
       "actions": ["Write:postgres-backups"]
     },
     {
+      "name": "postgres-cluster",
+      "credentials": [{"accessKey": seaweedfs_postgres_cluster_access_key, "secretKey": seaweedfs_postgres_cluster_secret_key}],
+      "actions": ["Read:postgres-cluster", "List:postgres-cluster", "Write:postgres-cluster"]
+    },
+    {
       "name": "minecraft-test",
       "credentials": [{"accessKey": seaweedfs_minecraft_test_access_key, "secretKey": seaweedfs_minecraft_test_secret_key}],
       "actions": ["Read:minecraft-test", "List:minecraft-test", "Write:minecraft-test"]
