@@ -35,7 +35,7 @@
 # kernel or page cache of its own on top.
 # - proxmox-lade: VMs memory 17 GB, memory_min 12 GB; containers 0.75 GB
 # - proxmox-prodesk: VMs memory 5.5 GB, memory_min 4 GB; containers 3 GB
-# - proxmox-klaas: VMs memory 6 GB, memory_min 5 GB; containers 3.5 GB
+# - proxmox-klaas: VMs memory 9 GB, memory_min 7 GB; containers 3.5 GB
 #
 # Redundancy: DNS (adguard) and the Tailscale subnet router run once on
 # each node, so either node can go down without taking the LAN's DNS or the
@@ -271,4 +271,19 @@ all:
           memory: 6144
           memory_min: 6144
           disk_size: 100
+          data_disk_size: 0
+        # Temporary stand-in while the hardware of proxmox-lade moves to
+        # another case: rocky is off then. Remove afterwards (README).
+        rocky-temp:
+          ansible_host: 192.168.178.219
+          vm_id: 915
+          proxmox_node: proxmox-klaas
+          os: arch
+          ansible_user: zeroclaw
+          cores: 2
+          # What klaas has left next to k3s-3; too little for Gradle or the
+          # Android emulator.
+          memory: 3072
+          memory_min: 2048
+          disk_size: 40
           data_disk_size: 0

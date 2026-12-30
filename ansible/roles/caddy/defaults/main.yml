@@ -22,6 +22,9 @@ caddy_routes:
   # T3 Code on the rocky VM (rocky_t3_code_port).
   t3-code:
     upstream: http://192.168.178.218:3773
+  # T3 Code on rocky-temp, the stand-in on klaas.
+  t3-code-temp:
+    upstream: http://192.168.178.219:3773
   proxmox-lade:
     upstream: https://192.168.178.200:8006
     insecure_tls: true
