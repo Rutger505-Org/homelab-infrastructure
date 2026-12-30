@@ -13,12 +13,15 @@
       - seaweedfs_postgres_backups_secret_key | length > 0
       - seaweedfs_postgres_cluster_access_key | length > 0
       - seaweedfs_postgres_cluster_secret_key | length > 0
+      - seaweedfs_minecraft_test_access_key | length > 0
+      - seaweedfs_minecraft_test_secret_key | length > 0
       - seaweedfs_dashboard_password | length > 0
     fail_msg: >-
       Set SEAWEEDFS_ADMIN_ACCESS_KEY, SEAWEEDFS_ADMIN_SECRET_KEY, SEAWEEDFS_DASHBOARD_PASSWORD,
       SEAWEEDFS_CLIPS_ACCESS_KEY, SEAWEEDFS_CLIPS_SECRET_KEY,
       SEAWEEDFS_POSTGRES_BACKUPS_ACCESS_KEY, SEAWEEDFS_POSTGRES_BACKUPS_SECRET_KEY,
-      SEAWEEDFS_POSTGRES_CLUSTER_ACCESS_KEY, SEAWEEDFS_POSTGRES_CLUSTER_SECRET_KEY and
+      SEAWEEDFS_POSTGRES_CLUSTER_ACCESS_KEY, SEAWEEDFS_POSTGRES_CLUSTER_SECRET_KEY,
+      SEAWEEDFS_MINECRAFT_TEST_ACCESS_KEY, SEAWEEDFS_MINECRAFT_TEST_SECRET_KEY and
       SEAWEEDFS_<APP>_LOGS_ACCESS_KEY/SECRET_KEY for WORKSTATION_CONNECT and FASTIFY.
     quiet: true
   no_log: true

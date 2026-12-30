@@ -1,0 +1,9 @@
+[Unit]
+Description=Fetch the plugin and world of the Minecraft test server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+StateDirectory=minecraft-test-sync
+ExecStart=/usr/local/bin/minecraft-test-sync

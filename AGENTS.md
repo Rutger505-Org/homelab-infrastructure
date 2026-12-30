@@ -22,6 +22,7 @@ cd <root> && TF_VAR_state_passphrase=dummy-passphrase-16 tofu init -backend=fals
   - `adguard` (DNS server), `caddy` (LAN reverse proxy; `caddy_routes`, `caddy_redirects`), `home_assistant`, `tailscale_router`.
   - `k3s` (`k3s_version`, `k3s_traefik_ip`, `k3s_api_vip`, Traefik config), `seaweedfs` (`seaweedfs_buckets`, `seaweedfs_private_buckets`, identities in `templates/s3.json.j2`).
   - `postgres` (`postgres_databases`: one database + role per app; nightly dumps to the SeaweedFS bucket `postgres-backups`).
+  - `minecraft_test`: Paper server to try out plugins, LAN only; plugin and world come from the private SeaweedFS bucket `minecraft-test`.
   - `rocky`: agent VM (`rocky_packages`, `rocky_aur_packages`, units, timers, secrets).
   - Shared: `ssh_keys`, `journald`, `swap`, `node_exporter`. Nodes: `proxmox_ssh` (key-only SSH, adds the inventory's keys), `proxmox_mail` (Postfix relay, secret `PROXMOX_SMTP_SASL_PASSWD`), `proxmox_updates` (unattended-upgrades, Debian packages only), `proxmox_reboot` (weekly reboot into a newer kernel, `proxmox_reboot_calendar` per node), `proxmox_no_nag`, `proxmox_tag_colors`.
 - `proxmox/`: `main.tf` (images, `module.vm`/`module.lxc` over the inventory, `local.nameservers`, `moved` blocks), `modules/vm`, `modules/lxc`.

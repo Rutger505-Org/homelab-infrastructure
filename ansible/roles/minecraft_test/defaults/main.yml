@@ -1,0 +1,37 @@
+# Paper has its checksum in the download URL, so bump all three together:
+# https://fill.papermc.io/v3/projects/paper/versions/<version>/builds/latest
+minecraft_test_paper_version: "26.3"
+minecraft_test_paper_build: "278"
+minecraft_test_paper_sha256: 4f241ca112ac83c862ef6ccb06fa9b6f89a2e65a3ca20d0d3e0ab90815683a80
+# Paper 26.3 needs Java 25, in Debian 13 itself.
+minecraft_test_java_package: openjdk-25-jre-headless
+# Stays well below the container's `memory`: Java also needs room outside the
+# heap (metaspace, network buffers, threads).
+minecraft_test_heap: 1536M
+minecraft_test_dir: /srv/minecraft
+minecraft_test_port: 25565
+# The plugin serves its resource pack to the players itself.
+minecraft_test_pack_port: 23223
+minecraft_test_clients: 192.168.178.0/24
+# The plugin and the world come from a private repository, so they are not here
+# but in a private bucket. minecraft-test-sync looks there every minute.
+minecraft_test_bucket_url: "http://{{ hostvars['seaweedfs'].ansible_host }}:8333/minecraft-test"
+minecraft_test_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_MINECRAFT_TEST_ACCESS_KEY') }}"
+minecraft_test_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_MINECRAFT_TEST_SECRET_KEY') }}"
+# Written per line, the server adds the other settings itself.
+minecraft_test_properties:
+  server-port: "{{ minecraft_test_port }}"
+  level-name: world
+  motd: Test server
+  max-players: "5"
+  online-mode: "true"
+  white-list: "true"
+  enforce-whitelist: "true"
+  allow-flight: "true"
+  view-distance: "8"
+  simulation-distance: "5"
+  spawn-protection: "0"
+  # New chunks around the uploaded world stay empty.
+  level-type: 'minecraft\:flat'
+  generate-structures: "false"
+  generator-settings: '{"layers"\:[{"block"\:"minecraft\:air","height"\:1}],"biome"\:"minecraft\:the_void"}'

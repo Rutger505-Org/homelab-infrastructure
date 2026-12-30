@@ -86,6 +86,12 @@
   roles:
     - postgres
 
+- name: Install the Minecraft test server
+  hosts: minecraft_server
+  become: true
+  roles:
+    - minecraft_test
+
 - name: Install k3s servers
   hosts: k3s_server
   become: true
