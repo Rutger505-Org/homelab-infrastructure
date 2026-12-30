@@ -196,5 +196,5 @@
     current: "{{ home_assistant_http.content | b64decode | from_json }}"
     proxy:
       use_x_forwarded_for: true
-      trusted_proxies: "{{ (groups['reverse_proxy'] + groups['k3s_server']) | map('extract', hostvars, 'ansible_host') | map('regex_replace', '$', '/32') | list }}"
+      trusted_proxies: "{{ groups['k3s_server'] | map('extract', hostvars, 'ansible_host') | map('regex_replace', '$', '/32') | list }}"
   notify: Restart Home Assistant

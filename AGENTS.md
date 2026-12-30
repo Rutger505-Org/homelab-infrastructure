@@ -19,7 +19,7 @@ cd <root> && TF_VAR_state_passphrase=dummy-passphrase-16 tofu init -backend=fals
 - `ansible/inventory.yml`: **source of truth for guests**, read by tofu (`proxmox/`) and Ansible. `guest_type: lxc` = container, else VM; sizes, node, IP, boot order. Its header explains every field and the memory budget per node.
 - `ansible/playbook.yml`: one play per inventory group → roles. `ansible/proxmox.yml` + `proxmox-inventory.yml`: the Proxmox nodes themselves.
 - `ansible/roles/`:
-  - `adguard` (DNS server), `caddy` (LAN reverse proxy; `caddy_routes`, `caddy_redirects`), `home_assistant`, `tailscale_router`.
+  - `adguard` (DNS server), `home_assistant`, `tailscale_router`.
   - `k3s` (`k3s_version`, `k3s_traefik_ip`, `k3s_api_vip`, Traefik config), `seaweedfs` (`seaweedfs_buckets`, `seaweedfs_private_buckets`, identities in `templates/s3.json.j2`).
   - `postgres` (fallback, no longer used by the apps; `postgres_databases`: one database + role per app; nightly dumps to the SeaweedFS bucket `postgres-backups`).
   - `minecraft_test`: Paper server to try out plugins, LAN only; plugin and world come from the private SeaweedFS bucket `minecraft-test`.
@@ -35,12 +35,12 @@ cd <root> && TF_VAR_state_passphrase=dummy-passphrase-16 tofu init -backend=fals
 
 - Guests: `deploy.yaml` → changed services from `deploy-services.yaml` → tofu in `proxmox/` → Ansible per changed service (matrix). Anything under `shared` there (inventory, playbook, `proxmox/**`) deploys every VM service.
 - Secret: GitHub secret → `env` in `deploy.yaml` → role default via `lookup('ansible.builtin.env', …)` → template.
-- LAN name: wildcard rewrite in AdGuard → `reverse-proxy` → route in `caddy_routes` → service.
+- LAN name: wildcard rewrite in AdGuard → `192.168.178.207`, the reverse proxy in k3s → route in kubernetes-infrastructure `11-reverse-proxy` → service.
 - After each homelab deploy on main `internal-dns.yaml` runs again, so a rebuilt AdGuard gets its rewrites back.
 
 ## Recipes
 
-- **LAN service behind a name**: `caddy_routes` (`roles/caddy/defaults/main.yml`). No DNS change: `*.homelab.rutgerpronk.com` already points at the proxy.
+- **LAN service behind a name**: `routes` in kubernetes-infrastructure `11-reverse-proxy`. No DNS change: `*.homelab.rutgerpronk.com` already points at the proxy.
 - **Add a guest**: host in the inventory (all size fields), play in `playbook.yml`, group in `deploy-services.yaml`; check the memory sums in the inventory header. README "Common changes".
 - **Resize a guest**: inventory; assume it reboots (Blast radius). Disks only grow.
 - **Bucket/key on SeaweedFS**: `roles/seaweedfs/defaults` + identity in `s3.json.j2` + secret as above.

@@ -122,12 +122,6 @@
   roles:
     - adguard
 
-- name: Install reverse proxy
-  hosts: reverse_proxy
-  become: true
-  roles:
-    - caddy
-
 - name: Set up the rocky agent VM
   hosts: agent_vm
   become: true
