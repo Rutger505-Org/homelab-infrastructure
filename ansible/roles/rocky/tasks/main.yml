@@ -262,8 +262,8 @@
         mode: "0600"
       no_log: true
 
-    # Headless: links, theme and shell plugins only. Its install.sh sets up
-    # the desktop (firewall, networkd, boot, autologin) and must not run here.
+    # Headless: links, theme, shell plugins and home DNS only. Its install.sh
+    # sets up the desktop (firewall, networkd, boot, autologin) and must not run here.
     # Its update units keep it on origin/main.
     - name: Clone workstation
       ansible.builtin.git:
@@ -314,8 +314,20 @@
           - -e
           - await (await import('./steps/{{ item }}.ts')).default()
         chdir: "{{ rocky_home }}/.local/share/workstation/install"
-      loop: [oh-my-zsh, nvim.arch, bash]
+      loop: [oh-my-zsh, nvim.arch, bash, home-dns.arch]
       changed_when: false
+
+    # The steps only collect units, install.sh enables them at its end. Started
+    # after the home-dns step, it handles the link that is already up.
+    - name: Start networkd-dispatcher
+      ansible.builtin.systemd_service:
+        name: networkd-dispatcher
+        enabled: true
+        state: started
+        daemon_reload: true
+      become_user: root
+      # Check mode on a new VM: the package is not installed yet.
+      ignore_errors: "{{ ansible_check_mode }}"
 
     # Instructions, skills and timers of Claude Code and Codex. Cloned once:
     # its agents-sync timer fast-forwards it every minute.
