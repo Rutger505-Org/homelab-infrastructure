@@ -38,7 +38,7 @@ seaweedfs_private_buckets:
     expire_days: 30
   - name: fastify-logs
     expire_days: 30
-  # Nightly dumps, role postgres.
+  # Last dumps of the removed postgres container, gone by 2027-01-31.
   - name: postgres-backups
     expire_days: 30
   # The PostgreSQL cluster in Kubernetes (kubernetes-infrastructure 10-postgres),
@@ -61,9 +61,6 @@ seaweedfs_fastify_logs_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_
 # Upload key for the clips bucket, on the PCs that share clips (workstation-clip-share). Can also overwrite and delete clips.
 seaweedfs_clips_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_CLIPS_ACCESS_KEY') }}"
 seaweedfs_clips_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_CLIPS_SECRET_KEY') }}"
-# Upload key of the postgres container for its backup bucket.
-seaweedfs_postgres_backups_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_POSTGRES_BACKUPS_ACCESS_KEY') }}"
-seaweedfs_postgres_backups_secret_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_POSTGRES_BACKUPS_SECRET_KEY') }}"
 # Key of the PostgreSQL cluster in Kubernetes. Also reads: a copy that was off
 # for long catches up from this bucket.
 seaweedfs_postgres_cluster_access_key: "{{ lookup('ansible.builtin.env', 'SEAWEEDFS_POSTGRES_CLUSTER_ACCESS_KEY') }}"

@@ -20,10 +20,6 @@ object_storage:
   - ansible/roles/swap/**
   - ansible/roles/node_exporter/**
 
-postgres_server:
-  - *shared
-  - ansible/roles/postgres/**
-
 minecraft_server:
   - *shared
   - ansible/roles/minecraft_test/**

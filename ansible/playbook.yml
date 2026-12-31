@@ -80,12 +80,6 @@
     - seaweedfs
     - node_exporter
 
-- name: Install PostgreSQL
-  hosts: postgres_server
-  become: true
-  roles:
-    - postgres
-
 - name: Install the Minecraft test server
   hosts: minecraft_server
   become: true
