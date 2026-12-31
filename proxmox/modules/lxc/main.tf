@@ -128,7 +128,7 @@ resource "proxmox_virtual_environment_container" "this" {
   lifecycle {
     # Same as the VMs: no backups yet, so a destroy or forced replacement
     # fails the plan. Remove this line on purpose to rebuild one.
-    prevent_destroy = false
+    prevent_destroy = true
 
     # A new template or SSH key list must not rebuild existing containers;
     # both only matter at creation, Ansible owns the keys after that.
