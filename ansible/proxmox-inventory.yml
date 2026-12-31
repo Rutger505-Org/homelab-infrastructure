@@ -11,7 +11,7 @@ all:
         # proxmox_tag_color: background:text (hex) of the tag OpenTofu puts
         # on every VM running on this node.
         # proxmox_reboot_calendar: when it reboots if a newer kernel is
-        # installed. One node per night; 04:00 is taken (PostgreSQL backup).
+        # installed. One node per night.
         proxmox-lade:
           ansible_host: 192.168.178.200
           proxmox_tag_color: 1E88E5:FFFFFF

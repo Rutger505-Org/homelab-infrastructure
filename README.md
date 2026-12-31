@@ -41,17 +41,8 @@ OpenTofu state is in the R2 bucket `homelab-tofu-state` (one key per root), encr
 
 ## Manual and not automated
 
-- **No backups** (no vzdump/PBS), except PostgreSQL. k3s PVCs live on the root disk and are lost on rebuild.
-- PostgreSQL (`postgres`, klaas): only the fallback from before the apps moved to the cluster in kubernetes-infrastructure `10-postgres` (2026-12-30). Going back to it loses everything written since. Every night at 04:00 and on every deploy of it the roles and each database are dumped to the SeaweedFS bucket `postgres-backups` (prodesk), kept 30 days: at worst a day of changes is lost, and everything when both nodes are. By hand: `systemctl start postgres-backup`, log in `journalctl -u postgres-backup`. Restore into a new database, check it, then swap names; needs the SeaweedFS admin key, the container's own key can only write:
-  ```bash
-  weed shell <<< 'fs.ls /buckets/postgres-backups/databases/<app>'   # on seaweedfs: pick a dump
-  # on postgres
-  curl -f --aws-sigv4 aws:amz:us-east-1:s3 -u "$SEAWEEDFS_ADMIN_ACCESS_KEY:$SEAWEEDFS_ADMIN_SECRET_KEY" \
-    -o /tmp/app.dump http://192.168.178.214:8333/postgres-backups/databases/<app>/<time>.dump
-  chmod 644 /tmp/app.dump
-  runuser -u postgres -- createdb -O <app> <app>-restored
-  runuser -u postgres -- pg_restore --exit-on-error -d <app>-restored /tmp/app.dump
-  ```
+- **No backups** (no vzdump/PBS), except PostgreSQL (kubernetes-infrastructure `10-postgres`). k3s PVCs live on the root disk and are lost on rebuild.
+- The last dumps of the removed `postgres` container (2026-12-31, from before the apps moved to the cluster) stay in the private SeaweedFS bucket `postgres-backups` until they expire after 30 days. Drop the bucket after 2027-01-31.
 - Minecraft test server (`minecraft-test`, klaas): `192.168.178.209`, whitelist only, no backups. Every minute it looks for a new version of two archives in the SeaweedFS bucket `minecraft-test` and restarts with them; nothing runs until there is a world. `server.tar.gz` goes over the server directory (`plugins/`, `whitelist.json`, `ops.json`), `world.tar.gz` replaces the world and keeps the previous one as `world.old`. `latest.log` in the bucket is the server's log. The key is `SEAWEEDFS_MINECRAFT_TEST_*`, also on rocky in `~/.config/minecraft-test/curlrc`:
   ```bash
   curl -f -K ~/.config/minecraft-test/curlrc -T server.tar.gz http://192.168.178.214:8333/minecraft-test/server.tar.gz
